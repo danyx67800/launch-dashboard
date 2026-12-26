@@ -1,10 +1,11 @@
-"""Prove nel browser: sequenze, interruzioni, momenti, formati, fluidita'. Il server deve essere attivo sulla porta 8138."""
-import asyncio, glob, sys
+"""Prove nel browser: sequenze, interruzioni, momenti, formati, fluidita'. Il server deve essere attivo sulla porta 8138 o su PORTA."""
+import asyncio, glob, os, sys
 from pathlib import Path
 from playwright.async_api import async_playwright
 
 EXE = sorted(glob.glob(str(Path.home() / 'Library/Caches/ms-playwright/chromium_headless_shell-*/*/chrome-headless-shell')))
-U = 'http://127.0.0.1:8138/sim.html?pulito&'
+PORTA = os.environ.get('PORTA', '8138')
+U = f'http://127.0.0.1:{PORTA}/sim.html?pulito&'
 FUORI = Path(sys.argv[1]) if len(sys.argv) > 1 else None
 ESITI = []
 def esito(n, ok, d=''): ESITI.append(ok); print('ok ' if ok else 'NO ', n, d)
@@ -13,7 +14,7 @@ async def apri(b, q='', w=1920, h=1080, **k):
     p = await b.new_page(viewport={'width': w, 'height': h}, **k); p.errori = []; p.fuori = []
     p.on('pageerror', lambda e: p.errori.append(str(e)))
     p.on('console', lambda m: p.errori.append(m.text) if m.type == 'error' else None)
-    p.on('request', lambda r: p.fuori.append(r.url) if not r.url.startswith(('http://127.0.0.1:8138', 'data:')) else None)
+    p.on('request', lambda r: p.fuori.append(r.url) if not r.url.startswith((f'http://127.0.0.1:{PORTA}', 'data:')) else None)
     await p.goto(U + q); await p.wait_for_selector('html[data-pronto]'); return p
 foto = lambda p, n: p.screenshot(path=str(FUORI / f'{n}.png')) if FUORI else asyncio.sleep(0)
 PAN = "(()=>{const s=prova.hud.sx;return{occupato:!!s.seq,vista:s.vista&&s.vista.esterno,montati:s.strumenti.children.length,disp:s.g.style.display}})()"

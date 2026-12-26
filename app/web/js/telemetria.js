@@ -27,7 +27,7 @@ export class Telemetria {
       for (const [n, u] of Object.entries(d.ritagli ?? {})) this.ritagli[`${k}:${n}`] = u;
       const pila = !c.separato && k === 'booster' && v[k].pila, r = this.ritagli;
       o[k] = { velocita: d.velocita ?? null, quota: d.quota ?? null, gforza: d.gforza ?? null, motori: d.motori ?? null, propellente: d.propellente ?? null, angolo: d.angolo ?? null,
-        sagoma: pila || v[k].sagoma, braccia: null, zampe: 0, luogo: null, eta: { velocita: d.eta_velocita, quota: d.eta_quota, motori: d.eta_motori },
+        sagoma: pila || v[k].sagoma, braccia: d.braccia ? { sx: d.braccia[0], dx: d.braccia[1], preso: d.braccia[2] } : null, zampe: 0, luogo: null, eta: { velocita: d.eta_velocita, quota: d.eta_quota, motori: d.eta_motori, braccia: d.eta_braccia },
         carico: d.carico === undefined ? null : { rilasciati: d.carico, totale: d.frazione_carico > 0.02 && d.carico ? d.carico / d.frazione_carico : 1 },
         originali: { assetto: r[`${k}:assetto`], globo: r[`${k}:globo`], braccia: r[`${k}:braccia`] } };
     }

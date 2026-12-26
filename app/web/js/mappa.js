@@ -17,7 +17,7 @@ export class Mappa {
   _linea(da, a, n) { let d = '', u = null; for (let i = 0; i <= n; i++) { const [la, lo] = this._dove(da + (a - da) * i / n); d += `${u === null || Math.abs(lo - u) > 180 ? 'M' : 'L'}${lo.toFixed(2)} ${(-la).toFixed(2)}`; u = lo; } return d; }
   _inquadra(v, subito) {
     const w = this.box.clientWidth, h = this.box.clientHeight; if (!w || !h) return;
-    let [x, y, L, H] = v; if (L / H < w / h) { const n = H * w / h; x -= (n - L) / 2; L = n; } else { const n = L * h / w; y -= (n - H) / 2; H = n; }
+    let [x, y, L, H] = v; if (L / H < w / h) { const n = H * w / h; if (n > 360) { const alta = 360 * h / w; y = Math.max(-84, Math.min(84 - alta, -(this.latitudine ?? 0) - alta / 2)); x = -180; L = 360; H = alta; } else { x -= (n - L) / 2; L = n; } } else { const n = L * h / w; y -= (n - H) / 2; H = n; }
     const meta = [x, y, L, H], prima = this.adesso; cancelAnimationFrame(this.moto); const metti = (m) => { this.adesso = m; this.svg.setAttribute('viewBox', m.map((q) => q.toFixed(2)).join(' ')); const u = m[2] / w; this.rampa.setAttribute('r', 5 * u); this.ora.setAttribute('r', 6 * u); };
     if (!prima || subito || this.ridotte) { metti(meta); return; }
     const t0 = performance.now(), giro = (t) => { const k = Math.min(1, (t - t0) / 1600), e = k * k * (3 - 2 * k); metti(prima.map((q, i) => q + (meta[i] - q) * e)); if (k < 1) this.moto = requestAnimationFrame(giro); }; this.moto = requestAnimationFrame(giro);
@@ -31,7 +31,7 @@ export class Mappa {
       this.nota.textContent = this.stessa ? 'Rotta tipica del vettore, non una posizione letta dal webcast.' : `Rampa: ${lancio.luogo}. Per questa rampa non c'è una rotta nominale.`; this.vista = null; this.fatta.setAttribute('d', '');
       this.ora.style.display = 'none';
     }
-    const vola = this.stessa && T !== null && T > 0, ascesa = !vola || T < p.orbita.t0 + 40, nome = ascesa ? 'salita' : 'orbita';
+    const vola = this.stessa && T !== null && T > 0, ascesa = !vola || T < p.orbita.t0 + 40; if (!ascesa) this.latitudine = Math.round(this._dove(T)[0] / 10) * 10; const nome = ascesa ? 'salita' : `orbita ${this.latitudine}`;
     if (nome !== this.nomeVista || !this.vista) { this.nomeVista = nome; if (ascesa) { const la = this.stessa ? p.salita.map((q) => q[1]) : [this.r[0]], lo = this.stessa ? p.salita.map((q) => q[2]) : [this.r[1]]; const x1 = Math.min(...lo) - 9, x2 = Math.max(...lo) + 9, y1 = -Math.max(...la) - 7, y2 = -Math.min(...la) + 7; this.vista = [x1, y1, x2 - x1, y2 - y1]; } else this.vista = [-180, -75, 360, 150]; this._inquadra(this.vista, !this.adesso); }
     if (vola !== this.vola) { this.vola = vola; this.ora.style.display = vola ? '' : 'none'; }
     if (vola && Math.abs(T - (this.T ?? -1e9)) > .5) { this.T = T; const [la, lo] = this._dove(T); this.ora.setAttribute('cx', lo); this.ora.setAttribute('cy', -la); const o = p.orbita, da = Math.max(0, T - o.periodo * .9); this.fatta.setAttribute('d', da < o.t0 ? this._linea(da, Math.min(T, o.t0), 30) + (T > o.t0 ? this._linea(o.t0, T, 120) : '') : this._linea(da, T, 150)); } else if (!vola) { this.T = null; this.fatta.setAttribute('d', ''); }

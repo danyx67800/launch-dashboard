@@ -64,6 +64,12 @@ export class Simulatore {
     return v.laterali && t >= v.laterali[0] ? v.laterali[1] : v.pila ?? v.sagoma;
   }
 
+  /** I due bracci si muovono uno dopo l'altro; il veicolo risulta preso poco dopo la chiusura. null finche' la torre non serve. */
+  _braccia(s, t) {
+    const n = this.p[s].braccia, f = this.f[s].braccia; if (!n || t < n[0][0]) return null;
+    return { sx: 50 * (1 - f(t - 1.5)), dx: 50 * (1 - f(t)), preso: t >= n.at(-1)[0] + 2.5 };
+  }
+
   _stadio(s, t) {
     const p = this.p[s], f = this.f[s], v = (k) => (f[k] ? f[k](t) : null);
     // accelerazione avvertita: spinta reale piu' la componente di peso lungo l'asse finche' un motore spinge o si sta sulla rampa
@@ -72,7 +78,7 @@ export class Simulatore {
     return {
       gforza, velocita: Math.max(0, v('velocita')), quota: Math.max(0, v('quota')), propellente: v('propellente'), angolo: v('angolo'),
       motori: accesi, sagoma: t < this.p.separazione ? this._pila(s, t) : this.p.veicolo[s].sagoma,
-      rientro: tra(p.rientro, t), braccia: v('braccia') ?? 0, zampe: v('zampe') ?? 0,
+      rientro: tra(p.rientro, t), braccia: this._braccia(s, t), zampe: v('zampe') ?? 0,
     };
   }
 

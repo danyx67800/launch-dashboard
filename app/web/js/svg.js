@@ -8,8 +8,7 @@ export function el(nome, attributi = {}, ...figli) {
 }
 export const g = (classe, ...figli) => el('g', { class: classe }, ...figli);
 export const posto = (x, y, ...figli) => el('g', { transform: `translate(${x} ${y})` }, ...figli);
-/** Le lettere del webcast sono piu' larghe del font incluso: `largo` le allarga in orizzontale. */
-export function testo(classe, x, y, t, { largo = 1.1, ...extra } = {}) {
+export function testo(classe, x, y, t, { largo = 1, ...extra } = {}) {
   const e = el('text', { class: classe, x: (x / largo).toFixed(2), y, transform: `scale(${largo} 1)`, ...extra });
   e.textContent = t;
   return e;
@@ -26,7 +25,7 @@ export function arco(r, g1, g2) {
 
 /** Numeri a celle fisse: ogni cifra ha la stessa larghezza, il punto e i due punti sono piu' stretti. */
 export class Cifre {
-  constructor({ classe, corpo, passo, stretto, larghezza = 1.13, ancora = 'centro' }) {
+  constructor({ classe, corpo, passo, stretto, larghezza = 1, ancora = 'centro' }) {
     Object.assign(this, { passo, stretto, larghezza, ancora });
     this.testo = el('text', { class: classe, 'text-anchor': 'middle', 'font-size': corpo, transform: `scale(${larghezza} 1)`, y: (corpo * 0.35).toFixed(2) });
     this.g = g(null, this.testo);

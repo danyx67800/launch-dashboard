@@ -60,3 +60,10 @@ test('regia: hold ferma il tempo, rinvio lo sposta, scrub toglie i pannelli', ()
   r.avanza(8000); assert.match(r.stato().nota, /SCRUB/);   // un vecchio timer del rinvio non deve cancellarla
   r.vai(10); r.scrub(); assert.equal(r.fase, null);
 });
+test('bracci della torre: compaiono solo alla cattura e si chiudono prima della presa', () => {
+  const s = new Simulatore(profili.starship), b = (t, k = 'booster') => s.stato(t)[k].braccia;
+  assert.equal(b(300), null); assert.deepEqual(b(350), { sx: 50, dx: 50, preso: false });
+  assert.ok(b(380).dx < b(380).sx); assert.equal(b(387).preso, false); assert.deepEqual(b(391), { sx: 0, dx: 0, preso: true });
+  assert.equal(b(81000, 'nave'), null); assert.equal(b(81131, 'nave').preso, true);
+  assert.equal(new Simulatore(profili['falcon-9']).stato(480).booster.braccia, null);
+});

@@ -2,7 +2,7 @@
 import { el } from './svg.js';
 import { conT, crea, nf } from './testi.js';
 
-export const TINTE = { booster: '#5a8fd6', nave: '#b98645' };
+export const TINTE = { booster: '#5f8fd0', nave: '#e6ebf3' };
 const M = { su: 12, giu: 26, sx: 30, dx: 62 };
 const tondo = (x) => { const e = 10 ** Math.floor(Math.log10(x)), m = x / e; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * e; };
 const TEMPI = [10, 30, 60, 120, 300, 600, 1200, 1800, 3600, 7200, 14400, 21600, 43200];

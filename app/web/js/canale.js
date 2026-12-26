@@ -79,6 +79,7 @@ export class Canale {
           d[n] = a[n] + q * f;
         }
       }
+      if (a.braccia && b.braccia) d.braccia = [...[0, 1].map((n) => a.braccia[n] + (b.braccia[n] - a.braccia[n]) * f), a.braccia[2]];
       o[k] = d;
     }
     return o;

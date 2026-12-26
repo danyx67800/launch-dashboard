@@ -104,6 +104,7 @@ class Stadio:
         self.n = {k: Grandezza(k, limiti.get(k, 1000), g) for k in NUMERI}
         self.motori = self.propellente = self.s_motori = None
         self.angolo = self.s_angolo = None; self.indizi = []
+        self.braccia = self.s_braccia = None; self.preso = 0
         self.ritagli = {}
         self.frazione = None
 
@@ -130,7 +131,7 @@ class Interprete:
         for st in self.stadi.values():
             for q in st.n.values():
                 q.v = q.s = None; q.dubbi = []
-            st.angolo = st.s_angolo = None; st.indizi = []
+            st.angolo = st.s_angolo = st.braccia = st.s_braccia = None; st.indizi = []; st.preso = 0
         self.ora.letture.clear()
 
     def aggiungi(self, s: float, r: dict) -> list[dict]:
@@ -236,11 +237,11 @@ class Interprete:
     def _di_chi(self, posto, viste, s):
         """A quale stadio appartiene un quadrante. None = non si puo' ancora dire."""
         lato = posto[:2]
-        if self.nomi[lato]:
-            return self.nomi[lato]
-        fratello = self.viste[f"{lato}_{'interno' if posto.endswith('esterno') else 'esterno'}"]
+        if self.nomi[lato]:                   # mentre il nome svanisce il pannello sta passando all'altro stadio: il numero aspetta
+            return self.nomi[lato] if self.nome_visto[lato][0] == self.nomi[lato] else None
+        vicino = f"{lato}_{'interno' if posto.endswith('esterno') else 'esterno'}"; fratello = self.viste[vicino]
         if fratello and fratello.startswith("motori:"):
-            return fratello[7:]
+            return fratello[7:] if viste[vicino] == fratello else None
         if fratello == "globo":
             return "nave"
         if not self.nave_vista:
@@ -284,12 +285,19 @@ class Interprete:
             return int(ok)
         k = "booster" if chi == "insieme" else chi
         if v == "braccia":
-            k = "booster" if "motori:booster" in self.viste.values() else k or "nave"
+            # la torre prende il booster accanto ai suoi motori, la nave accanto alla sua quota: basta il quadrante vicino, senza attendere il nome
+            vicino = viste[posto[:3] + ("interno" if posto.endswith("esterno") else "esterno")]
+            k = "booster" if "motori:booster" in viste.values() else "nave" if vicino in NUMERI and posto.endswith("esterno") else k
         if k is None:
             return 1
         st = self.stadi[k]
         if v == "assetto":
             self._assetto(st, k, q.get("asse"), s)
+        if v == "braccia" and (b := q.get("braccia")):
+            fa = s - st.s_braccia if st.s_braccia is not None else 99.0
+            if fa > 1 or all(abs(x - y) <= 6 + 40 * fa for x, y in zip(b, st.braccia[:2])):     # un braccio si muove di circa 10 gradi al secondo
+                st.preso = min(st.preso + 1, 9) if b[2] else 0                                  # la cattura vale dopo tre letture di fila
+                st.braccia, st.s_braccia = [b[0], b[1], st.preso >= 3], s
         if "ritaglio" in q:
             st.ritagli[v] = (s, q["ritaglio"])
         return 1
@@ -327,7 +335,10 @@ class Interprete:
             if st.frazione is not None:
                 d["frazione_carico"] = st.frazione
             d["angolo"] = st.angolo if st.s_angolo is not None and s - st.s_angolo < .6 else None
-            d["ritagli"] = {v: u for v, (t, u) in st.ritagli.items() if t == s and (v != "assetto" or d["angolo"] is None)}
+            if st.braccia:
+                d["braccia"], d["eta_braccia"] = list(st.braccia), round(s - st.s_braccia, 2)
+            letti = {"assetto": d["angolo"] is not None, "braccia": d.get("eta_braccia", 9) < .6}
+            d["ritagli"] = {v: u for v, (t, u) in st.ritagli.items() if t == s and not letti.get(v)}
             o[k] = d
         nota = None
         if self.ora.fermo is not None:

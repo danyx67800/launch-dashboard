@@ -44,7 +44,7 @@ Il calendario viene da [Launch Library 2](https://thespacedevs.com/llapi), solo 
 
 ## Limiti
 
-- Di Falcon Heavy si legge solo l'orologio.
+- Di Falcon Heavy si legge solo l'orologio: su `/live` e `/all` resta in vista la grafica originale, sugli altri schermi i valori sono SIMULATA.
 - La mappa e gli orari degli eventi sono nominali.
 - Se X cambia il modo di distribuire il video serve una versione nuova dell'app. Nel frattempo si può incollare a mano l'indirizzo `.m3u8` del flusso.
 - Se cambia la grafica del webcast si può ricalibrare la lettura da `/calibra.html`.
@@ -90,4 +90,4 @@ Aggiorna `yt-dlp` in `requirements.in` se i broadcast di X smettono di aprirsi, 
 
 ## Componenti di altri
 
-hls.js (Apache 2.0), carattere Share Tech (SIL OFL 1.1, testo in `app/web/font`), FFmpeg (GPL, eseguito come programma separato), yt-dlp (Unlicense), OpenCV (Apache 2.0). Marchi e immagini del webcast appartengono ai rispettivi proprietari e non sono inclusi.
+hls.js (Apache 2.0), carattere D-DIN Expanded di Datto (SIL OFL 1.1, testo in `app/web/font`), FFmpeg (GPL, eseguito come programma separato), yt-dlp (Unlicense), OpenCV (Apache 2.0). Marchi e immagini del webcast appartengono ai rispettivi proprietari e non sono inclusi.

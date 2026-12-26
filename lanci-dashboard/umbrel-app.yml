@@ -4,11 +4,11 @@ storage:
   dataRoot: data
 category: media
 name: Launch Dashboard
-version: "1.0.0"
+version: "1.0.1"
 tagline: I lanci SpaceX in diretta, con la telemetria su uno o più schermi
 icon: https://raw.githubusercontent.com/danyx67800/launch-dashboard/main/lanci-dashboard/icon.png
 description: >-
-  Guarda i lanci di Starship, Falcon 9 e Falcon Heavy con velocità, quota, motori e assetto letti dalla grafica del webcast ufficiale, su un solo schermo o su più schermi sincronizzati.
+  Guarda i lanci di Starship, Falcon 9 e Falcon Heavy con velocità, quota, motori, assetto e bracci della torre letti dalla grafica del webcast ufficiale, su un solo schermo o su più schermi sincronizzati.
 
 
   Si apre sulla pagina dei comandi: scegli il lancio, poi apri su ogni dispositivo l'indirizzo dello schermo che vuoi. Ogni dispositivo deve aver fatto l'accesso a Umbrel.
@@ -27,7 +27,17 @@ description: >-
 
 
   Progetto non ufficiale per uso personale, senza alcun legame con SpaceX.
-releaseNotes: ""
+releaseNotes: >-
+  Nuova grafica e bracci della torre.
+
+
+  - I bracci della torre, letti dal webcast, compaiono alla cattura del booster e della nave su tutti gli schermi con gli strumenti
+
+  - Schermi e comandi più puliti, più vicini alla grafica del webcast, con un nuovo carattere
+
+  - Con Falcon Heavy i valori simulati non coprono più quelli del webcast
+
+  - Corretto un istante in cui la quota della nave veniva attribuita al booster dopo la cattura
 
 developer: danyx67800
 website: https://github.com/danyx67800/launch-dashboard

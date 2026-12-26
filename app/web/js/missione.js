@@ -2,7 +2,8 @@
 import { Grafico } from './grafico.js';
 import { Mappa } from './mappa.js';
 import { Timeline } from './timeline.js';
-import { el } from './svg.js';
+import { OrologioCentro } from './orologio.js';
+import { el, posto } from './svg.js';
 import { conT, crea } from './testi.js';
 
 /** Punti dei grafici: salvati dal server piu' quelli in arrivo. Mai oltre l'istante che si sta guardando. */
@@ -35,19 +36,20 @@ export function grafici(a, b) { return [new Grafico(a, { titolo: 'Velocità', un
 export class Missione {
   constructor(radice, { curve, ridotte }) {
     this.curve = curve; this.ridotte = ridotte;
-    this.nome = crea('p', 'nome'); this.t = crea('p', 'conto', '--:--:--'); this.dopo = crea('p', 'dopo'); this.origine = crea('span', 'marca'); this.testa = crea('header', 'testa-missione', this.nome, this.t, this.dopo, this.origine);
-    this.linea = new Timeline();
-    this.linea.fondo.remove(); this.linea.ridotte = ridotte; this.riga = crea('div', 'linea-tempo hud-pezzo', el('svg', { viewBox: '-560 -46 1120 190', 'aria-hidden': 'true' }, this.linea.g));
+    this.dopo = crea('p', 'dopo'); this.origine = crea('span', 'marca'); this.testa = crea('header', 'testa-missione', this.dopo, this.origine);
+    // la stessa composizione al centro del webcast: arco degli eventi, tempo di missione, nome del lancio
+    this.linea = new Timeline(); this.linea.fondo.remove(); this.linea.ridotte = ridotte; this.ora = new OrologioCentro();
+    this.riga = crea('div', 'linea-tempo', el('svg', { viewBox: '400 890 1120 158', role: 'img' }, posto(960, 932.7, this.linea.g), this.ora.g));
     const [a, b, c] = [crea('section'), crea('section'), crea('section')]; this.g = grafici(a, b); this.mappa = new Mappa(c); this.mappa.ridotte = ridotte; this.pannelli = crea('div', 'pannelli', a, b, c);
     radice.append(this.testa, this.riga, this.pannelli);
   }
   disegna(stato, tel, nomi, lancio) {
     const T = stato.T, p = tel.profilo, metti = (e, t) => { if (e.textContent !== t) e.textContent = t; }, eventi = tel.eventi();
-    metti(this.nome, tel.nome); metti(this.t, T === null ? 'T --:--' : conT(T)); this.t.classList.toggle('stimato', stato.stimato);
+    this.ora.aggiorna(T, tel.nome, stato.nota); this.ora.g.classList.toggle('stimato', !!stato.stimato);
     const prossimo = T === null ? null : eventi.find((e) => e.t > T);
-    metti(this.dopo, stato.nota ?? (prossimo ? `${prossimo.nome} tra ${conT(prossimo.t - T).slice(2)}` : T === null ? 'Orologio non ancora letto' : ''));
-    metti(this.origine, stato.origine ?? (tel.canale.stato.attende ? 'LEGGO' : 'NESSUN DATO')); this.origine.classList.toggle('simulata', stato.origine === 'SIMULATA');
-    this.linea.imposta(eventi); this.riga.style.visibility = T === null ? 'hidden' : ''; if (T !== null) this.linea.aggiorna(T);
+    metti(this.dopo, (prossimo ? `${prossimo.nome} tra ${conT(prossimo.t - T).slice(2)}` : T === null ? 'Orologio non ancora letto' : ''));
+    metti(this.origine, stato.origine ?? (tel.canale.stato.attende ? 'LEGGO' : 'NESSUN DATO')); this.origine.classList.toggle('simulata', stato.origine === 'SIMULATA'); this.origine.classList.toggle('niente', !stato.origine);
+    this.linea.imposta(eventi); this.linea.g.style.visibility = T === null ? 'hidden' : ''; if (T !== null) this.linea.aggiorna(T);
     if (!this.g[0].box.clientWidth) return;
     const ora = performance.now(); if (ora - (this.fatto ?? -1e9) < 500) return; this.fatto = ora;
     const dati = this.curve.avanza(), fine = p.eventi.find((e) => e.id === 'seco')?.t ?? 520, [da, a] = finestra(T, fine), nom = (this.nom ??= new Map()).get(p) ?? this.nom.set(p, nominali(tel.sim, p)).get(p);

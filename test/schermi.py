@@ -27,7 +27,7 @@ async def main():
                 p = await (await b.new_context(viewport={"width": w, "height": h})).new_page(); p.on("pageerror", lambda e: errori.append(f"{via}: {e}")); p.on("request", lambda r: fuori.append(r.url) if not r.url.startswith((U, "data:", "blob:")) else None)
                 await p.goto(f"{U}/{via}"); await p.wait_for_selector("html[data-pronto]"); return p
             A, B, C = [await pagina(v) for v in ("live", "live", "live")]; K = await pagina("control", 1300, 1000); P = [A, B, C]
-            esito("attesa senza calendario: nessun valore inventato", await A.is_visible("#attesa-lancio") and "Nessun lancio" in await A.inner_text("#attesa-lancio"))
+            esito("attesa senza calendario: nessun valore inventato", await A.is_visible("#attesa-lancio") and "nessun lancio" in (await A.inner_text("#attesa-lancio")).lower())
             for p in P: await p.evaluate("window.segno = 1")
             await K.click("#preset button:nth-child(3)"); await K.wait_for_timeout(500); r = [await p.evaluate("[prova.ruolo, location.pathname, window.segno]") for p in P]
             esito("tre schermi: ruoli assegnati da /control senza ricaricare", r == [["booster", "/booster", 1], ["live", "/live", 1], ["ship", "/ship", 1]], str(r))
@@ -41,8 +41,8 @@ async def main():
             m = [await p.evaluate("[prova.video.muted, prova.player.attivo]") for p in P]; esito("audio solo su /live", m == [[True, False], [False, True], [True, False]], str(m))
 
             # ruolo cambiato al volo dal menu di /control
-            await K.select_option("#elenco li:nth-child(3) select", "mission"); await C.wait_for_function("prova.ruolo === 'mission'"); await C.wait_for_timeout(1500); d = await C.evaluate("[document.querySelectorAll('.misura').length, document.querySelector('.mappa h2').textContent, document.querySelector('.testa-missione .conto').textContent]")
-            esito("ship diventa missione: grafici, mappa nominale e tempo", d[0] >= 2 and "nominale" in d[1] and d[2].startswith("T+03"), str(d))
+            await K.select_option("#elenco li:nth-child(3) select", "mission"); await C.wait_for_function("prova.ruolo === 'mission'"); await C.wait_for_timeout(1500); d = await C.evaluate("[document.querySelectorAll('.misura').length, document.querySelector('.mappa h2').textContent, document.querySelector('.linea-tempo .tempo').textContent]")
+            esito("ship diventa missione: grafici, mappa nominale e tempo", d[0] >= 2 and "nominale" in d[1] and d[2].startswith("T+00:03"), str(d))
             if FUORI:
                 for n, p in zip(("booster", "live", "mission"), P): await p.screenshot(path=FUORI / f"tre-{n}.png")
                 await K.screenshot(path=FUORI / "control.png")
@@ -65,6 +65,12 @@ async def main():
 
             # opzioni per tutti
             await K.click("[data-o=overlay]"); await B.wait_for_timeout(400); esito("grafica spenta da /control", await B.evaluate("getComputedStyle(document.querySelector('#hud')).visibility") == "hidden"); await K.click("[data-o=overlay]")
+
+            # cattura: i bracci della torre letti dal webcast compaiono tra gli strumenti e si chiudono sul booster
+            await c.post("/api/apri", json={"url": X + "2YRrVkRznZoApm", "profilo": "starship", "da": 2814.98 + 377}); await A.wait_for_function("prova.canale.stato.hud === 'starship' && prova.stato?.booster?.braccia && prova.stato.T > 377", timeout=20000); x = await A.evaluate("prova.stato.booster.braccia")
+            await A.wait_for_function("prova.stato?.booster?.braccia?.preso && document.querySelector('.quadro .braccia.chiusa')", timeout=16000); y = await A.evaluate("[prova.stato.T, prova.stato.booster.braccia.sx, prova.stato.booster.braccia.dx, document.querySelectorAll('.quadro .assetto').length, prova.stato.origine]")
+            esito("cattura: bracci letti, chiusi e in vista", x["sx"] > 40 and 387 < y[0] < 391 and abs(y[1] - 8) < 4 and abs(y[2] + 5) < 4 and y[3] == 0 and y[4] == "WEBCAST", f"da {x['sx']:.0f}° a {y[1]:.0f}°/{y[2]:.0f}°, presa a T+{y[0]:.0f}")
+            if FUORI: await A.screenshot(path=FUORI / "cattura.png")
 
             # Falcon Heavy: si legge solo l'orologio, i valori sono simulati e dichiarati
             await c.post("/api/apri", json={"url": X + "1jxXgBanvZeJZ", "profilo": "falcon-heavy", "da": 4086 + 60}); await A.wait_for_function("prova.canale.stato.hud === 'falcon-heavy' && prova.canale.stato.corre && prova.stato?.origine === 'SIMULATA'", timeout=20000); await A.wait_for_timeout(1500); x = await A.evaluate("[prova.stato.t - (prova.canale.posizione() - 4086.5), document.querySelector('.testa-missione .marca').textContent]")

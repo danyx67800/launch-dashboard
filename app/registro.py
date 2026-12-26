@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 NOME = re.compile(r"[a-z0-9][a-z0-9-]{0,80}")
-COLONNE = ["T", "s", "origine", "affidabilita"] + [f"{k}_{n}" for k in ("booster", "nave") for n in ("velocita", "quota", "propellente", "motori_accesi", "angolo", "carico", "gforza")]
+COLONNE = ["T", "s", "origine", "affidabilita"] + [f"{k}_{n}" for k in ("booster", "nave") for n in ("velocita", "quota", "propellente", "motori_accesi", "angolo", "carico", "gforza", "braccio_sx", "braccio_dx", "preso")]
 
 
 def nome_file(titolo: str, origine: str) -> str:
@@ -57,6 +57,8 @@ class Registro:
                     v["propellente"], v["motori_accesi"] = d["propellente"], sum(d["motori"])
                 if d.get("angolo") is not None:
                     v["angolo"] = d["angolo"]
+                if d.get("braccia") and d.get("eta_braccia", 9) < .15:
+                    v["braccio_sx"], v["braccio_dx"], v["preso"] = d["braccia"][0], d["braccia"][1], int(d["braccia"][2])
                 if v:
                     r[k] = v
             self.file.write(json.dumps(r, separators=(",", ":")) + "\n")
@@ -119,5 +121,5 @@ class Registro:
             return None
         b = io.StringIO(); w = csv.writer(b); w.writerow(COLONNE)
         for c in d["campioni"]:
-            w.writerow([c["T"], c["s"], "WEBCAST", c["affidabilita"]] + [c.get(k, {}).get(n, "") for k in ("booster", "nave") for n in ("velocita", "quota", "propellente", "motori_accesi", "angolo", "carico", "gforza")])
+            w.writerow([c["T"], c["s"], "WEBCAST", c["affidabilita"]] + [c.get(k, {}).get(n, "") for k in ("booster", "nave") for n in ("velocita", "quota", "propellente", "motori_accesi", "angolo", "carico", "gforza", "braccio_sx", "braccio_dx", "preso")])
         return b.getvalue()

@@ -88,7 +88,7 @@ export class Motori extends ConArco {
     if (nome === 'mvac') {                                   // un solo motore: anello dell'ugello e alone quando e' acceso
       const c = id('alone');
       this.alone = el('circle', { class: 'alone', r: (0.63 * R).toFixed(2), fill: `url(#${c})` });
-      this.ugello = el('circle', { class: 'sottile', r: (0.63 * R).toFixed(2) });
+      this.ugello = el('circle', { class: 'sottile', r: (0.63 * R).toFixed(2), pathLength: 100 });
       this.g.append(el('radialGradient', { id: c }, el('stop', { offset: 0.1, 'stop-color': '#fff', 'stop-opacity': 0.8 }), el('stop', { offset: 1, 'stop-color': '#fff', 'stop-opacity': 0 })), this.alone, this.ugello);
     }
     this.g.append(
@@ -190,21 +190,27 @@ export class Assetto extends Semplice {
   rientro(si, direzione = 0) { this.scie.classList.toggle('attive', !!si); this.scie.setAttribute('transform', `rotate(${direzione})`); }
 }
 
-/** Braccia della torre: chiusura da 0 (aperte) a 1 (chiuse). */
+/** Bracci della torre visti dall'alto, sulle misure del webcast (le stesse di app/lettore.py). Angoli: 0 = chiuso, circa 50 = aperto. */
 export class Braccia extends Semplice {
   constructor() {
     super('braccia');
-    const braccio = () => el('path', { d: 'M-7 4L-7 -14L-5 -76L4 -84L7 -80L7 -6Z' });
-    const guida = () => el('path', { class: 'guida', d: 'M10 -16L10 -70' });
-    this.sx = g(null, braccio(), guida()); this.dx = g(null, g('specchio', braccio(), guida()));
-    this.corpo.append(disco(), posto(-15, 45, this.sx), posto(15, 45, this.dx), el('path', { class: 'torre', d: 'M-17 74L-12 44L-7 36L7 36L12 44L17 74Z' }));
-    this.chiusura(0);
+    const c = id('braccio'), b = id('base');
+    const braccio = () => g('braccio', el('path', { fill: `url(#${c})`, d: 'M20.5 -50.2L34.5 -37.6L35.2 17.1L22.2 30.7L10.9 34.8L1.7 24.6Q3 18.4 7.6 15.7L21.2 10.2L21.2 -50Z' }), el('path', { class: 'guida', d: 'M18.6 -37L18.6 5' }));
+    this.dx = braccio(); this.sx = braccio();
+    this.veicolo = el('circle', { class: 'preso', cy: -15.3, r: 15.9, pathLength: 140 });
+    this.corpo.append(
+      el('linearGradient', { id: c, gradientUnits: 'userSpaceOnUse', x1: 0, x2: 0, y1: -50, y2: 35 }, el('stop', { offset: 0, 'stop-color': '#a9acb0' }), el('stop', { offset: 0.55, 'stop-color': '#8a8d92' }), el('stop', { offset: 1, 'stop-color': '#54575c' })),
+      el('linearGradient', { id: b, gradientUnits: 'userSpaceOnUse', x1: 0, x2: 0, y1: 25, y2: 82 }, el('stop', { offset: 0, 'stop-color': '#43464b' }), el('stop', { offset: 0.5, 'stop-color': '#2b2d31' }), el('stop', { offset: 1, 'stop-color': '#2b2d31', 'stop-opacity': 0 })),
+      disco(), el('path', { class: 'torre', fill: `url(#${b})`, d: 'M-6 25.6Q-8.4 26-9.8 29L-16 46L-21 82H21L16 46L9.8 29Q8.4 26 6 25.6Z' }), this.dx, g('specchio', this.sx), this.veicolo);
+    this.leggi(null);
   }
-  chiusura(c) {
-    if (c === null || Math.abs(c - (this._c ?? -1)) < 0.002) return;
-    this._c = c;
-    const a = 52 - 46 * c;
-    this.sx.setAttribute('transform', `rotate(${-a})`); this.dx.setAttribute('transform', `rotate(${a})`);
+  /** b: {sx, dx, preso} oppure null se non letto: allora resta solo la torre. */
+  leggi(b) {
+    this.g.classList.toggle('ignoto', !b);
+    if (!b) return;
+    this.g.classList.toggle('chiusa', !!b.preso);
+    const gira = (e, a, k) => { if (Math.abs(a - (this[k] ?? 1e9)) > 0.05) { this[k] = a; e.setAttribute('transform', `rotate(${a.toFixed(2)} 0 23.4)`); } };
+    gira(this.sx, b.sx, '_sx'); gira(this.dx, b.dx, '_dx'); gira(this.veicolo, (b.dx - b.sx) / 2, '_v');
   }
 }
 

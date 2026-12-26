@@ -60,6 +60,14 @@ class Lettura(unittest.TestCase):
                 self.assertEqual([r["posti"][p].get("testo") for p in POSTI], v["numeri"])
                 self.assertEqual(r["orologio"] and r["orologio"]["t"], v["orologio"])
 
+    def test_bracci_della_torre(self):
+        """Angoli dei due bracci e cattura, misurati a occhio sui fotogrammi a 1080p delle due catture di Flight 16."""
+        L = Lettore(PROFILO("starship")); attesi = {"aperti": ("sx_interno", 50, 50, False), "mezzo": ("sx_interno", 38, 18, False), "presa": ("sx_interno", 7, -5, True), "nave-aperti": ("sx_esterno", 50, 50, False), "nave-presa": ("sx_esterno", 2, 1, True)}
+        for n, (posto, sx, dx, preso) in attesi.items():
+            f = np.zeros((720, 1280), np.uint8); f[620:] = cv2.imread(str(RADICE / f"test/fotogrammi/bracci-{n}.png"), cv2.IMREAD_GRAYSCALE); q = L.leggi(f, ritagli=False)["posti"][posto]
+            with self.subTest(n):
+                self.assertEqual(q["vista"], "braccia"); self.assertAlmostEqual(q["braccia"][0], sx, delta=3); self.assertAlmostEqual(q["braccia"][1], dx, delta=3); self.assertEqual(q["braccia"][2], preso)
+
     def test_senza_grafica(self):
         L = Lettore(PROFILO("starship")); caso = np.random.default_rng(1)
         for f in (np.zeros((720, 1280), np.uint8), np.full((720, 1280), 255, np.uint8), cv2.GaussianBlur(caso.integers(0, 255, (720, 1280), np.uint8), (0, 0), 6), caso.integers(0, 255, (720, 1280), np.uint8)):
@@ -97,6 +105,19 @@ class Interpretazione(unittest.TestCase):
         _, u = self.corsa(f, 14); fine = u[-1]
         self.assertIsNone(fine["origine"]); self.assertLess(fine["affidabilita"], .05); self.assertEqual(fine["viste"], {"sx": None, "dx": None}); self.assertGreater(fine["nave"]["eta_velocita"], 7); self.assertEqual(fine["nave"]["velocita"], 1500)
         self.assertEqual(next(x for x in u if x["s"] > 4)["origine"], "WEBCAST")
+
+    def test_bracci_e_cambio_di_stadio(self):
+        """I bracci vanno al booster, e quando il pannello passa alla nave la sua quota non finisce mai al booster."""
+        def f(s):
+            dx = {"interno": num("velocita", str(16000 + int(s * 80))), "esterno": mot("nave", 6, 6)}
+            if s < 6:
+                return lettura(384 + int(s), {"esterno": mot("booster", 3, 33), "interno": {"vista": "braccia", "somiglia": 1, "braccia": (max(8, 50 - s * 10), -5, s > 5)}}, dx, ("booster", "nave"))
+            if s < 6.6:
+                return lettura(384 + int(s), None, dx, ("booster" if s < 6.3 else None, "nave"))
+            return lettura(384 + int(s), {"esterno": num("velocita", str(16000 + int(s * 80))), "interno": num("quota", "157")}, {"interno": {"vista": "assetto", "somiglia": 1, "asse": None}, "esterno": mot("nave", 6, 6)})
+        _, u = self.corsa(f, 12); bracci = [x["booster"].get("braccia") for x in u]
+        self.assertTrue(all(x["booster"].get("quota") is None and x["nave"].get("braccia") is None for x in u)); self.assertEqual(u[-1]["nave"]["quota"], 157)
+        self.assertEqual(bracci[59][2], True); self.assertEqual(bracci[30][2], False); self.assertGreater(u[-1]["booster"]["eta_braccia"], 5); self.assertEqual(u[30]["viste"]["sx"]["interno"], "braccia:booster")
 
     def test_hold_e_nuovo_t0(self):
         def f(s):

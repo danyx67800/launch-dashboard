@@ -1,5 +1,5 @@
 """Misura fotogrammi e costo JS durante le tre sequenze, con Chromium completo e GPU. Server attivo sulla porta 8138."""
-import asyncio, glob, json
+import asyncio, glob, json, os
 from pathlib import Path
 from playwright.async_api import async_playwright
 EXE = sorted(glob.glob(str(Path.home() / 'Library/Caches/ms-playwright/chromium-*/chrome-mac*/*.app/Contents/MacOS/*')))[-1]
@@ -12,7 +12,7 @@ JS = """async()=>{const r=[];for(const [n,t] of [['1 timeline',-28.6],['2 motori
 async def main():
     async with async_playwright() as pw:
         b = await pw.chromium.launch(executable_path=EXE, args=['--headless=new', '--enable-gpu'], ignore_default_args=['--headless', '--disable-gpu'])
-        p = await b.new_page(viewport={'width': 1920, 'height': 1080}); await p.goto('http://127.0.0.1:8138/sim.html?pulito&t=-31'); await p.wait_for_selector('html[data-pronto]')
+        p = await b.new_page(viewport={'width': 1920, 'height': 1080}); await p.goto('http://127.0.0.1:'+os.environ.get('PORTA','8138')+'/sim.html?pulito&t=-31'); await p.wait_for_selector('html[data-pronto]')
         print(await p.evaluate("(()=>{const g=document.createElement('canvas').getContext('webgl'),e=g&&g.getExtension('WEBGL_debug_renderer_info');return e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):'senza webgl'})()"))
         for r in await p.evaluate(JS): print(json.dumps(r))
         c = await p.context.new_cdp_session(p); await c.send('Emulation.setCPUThrottlingRate', {'rate': 6}); print('CPU rallentata 6x')

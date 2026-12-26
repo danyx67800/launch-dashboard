@@ -33,6 +33,27 @@ MOTORI = {  # raggio relativo all'arco, gradi (0 in alto, orario), stesso ordine
 }
 
 
+# Bracci della torre visti dall'alto, in unita' di un fotogramma largo 1920 dal centro del quadrante. Contorno del braccio destro chiuso (0 gradi);
+# il sinistro e' speculare. Aperto arriva a circa 50 gradi. Stesse misure in web/js/strumenti.js.
+BRACCIO = ((20.5, -50.2), (34.5, -37.6), (35.2, 17.1), (22.2, 30.7))
+PERNO, GUIDA, BRACCIA_DX = (0.0, 23.4), (18.6, -34.0, 2.0), -1.0
+GRADI = np.arange(-12, 64, 1.0)
+
+
+def _campioni_braccia():
+    """Per ogni lato e angolo: punti appena dentro e appena fuori dal bordo esterno, e punti della guida interna."""
+    bordo, perno = [], np.array(PERNO)
+    for a, b in zip(BRACCIO, BRACCIO[1:]):
+        a, b = np.array(a), np.array(b); d = b - a; L = np.hypot(*d); n = np.array([d[1], -d[0]]) / L * 2.6
+        bordo += [(a + d * u / L - n, a + d * u / L + n) for u in np.arange(2, L - 1, 2)]
+    guida = np.array([[(GUIDA[0] + e, y) for e in (-1.4, -.7, 0, .7, 1.4)] for y in np.arange(GUIDA[1], GUIDA[2], 3)])
+    def gira(q):
+        c, s = np.cos(np.radians(GRADI)), np.sin(np.radians(GRADI)); q = np.asarray(q) - perno
+        x = np.multiply.outer(c, q[..., 0]) - np.multiply.outer(s, q[..., 1]); y = np.multiply.outer(s, q[..., 0]) + np.multiply.outer(c, q[..., 1]) + perno[1]
+        return np.stack([np.stack([-x, y], -1), np.stack([x, y], -1)])          # sinistro, destro
+    return gira(bordo), gira(guida)
+
+
 def _b64(a: np.ndarray) -> str:
     return base64.b64encode(cv2.imencode(".png", a)[1]).decode()
 
@@ -63,7 +84,7 @@ class Lettore:
         self.maschere = {}
         for nome in {profilo["motori"]["booster"], profilo["motori"]["nave"]}:
             self.maschere[nome] = self._maschera(nome)
-        self._prima = {}
+        self.braccia_punti = _campioni_braccia()
 
     # ---- ritagli ---------------------------------------------------------------------------------
     @staticmethod
@@ -280,6 +301,24 @@ class Lettore:
             g += 180
         return round((g + 180) % 360 - 180, 1), round(allung, 2), round(abs(larg), 2)
 
+    def braccia(self, f, posto):
+        """(gradi del braccio sinistro, del destro, veicolo preso) oppure None. 0 = chiuso, circa 50 = aperto."""
+        k = W / 1920; cx, cy = self.centri[posto]; cx += BRACCIA_DX * k
+        def luce(q):
+            q = (q * k + (cx, cy)).astype(np.float32); piatto = q.reshape(len(q), -1, 2)
+            return cv2.remap(f, piatto[..., 0], piatto[..., 1], cv2.INTER_LINEAR).reshape(q.shape[:-1]).astype(np.float32)
+        gradi, bianche = [], 0
+        for bordo, guida in zip(*self.braccia_punti):
+            m = luce(bordo); d = m[..., 0] - m[..., 1]; v = np.percentile(d, 25, axis=1) + .3 * np.minimum(d.mean(1), 40)
+            i = int(np.argmax(v))
+            if v[i] < 18:
+                return None
+            g = GRADI[i]
+            if 0 < i < len(v) - 1 and (c := v[i - 1] - 2 * v[i] + v[i + 1]) < 0:
+                g += .5 * (v[i - 1] - v[i + 1]) / c
+            gradi.append(round(float(g), 1)); bianche += float(np.median(luce(guida[i:i + 1]).max(-1))) > 165
+        return *gradi, bianche == 2
+
     def ritaglio(self, f, posto):
         lato = round(2.18 * self.r); a = self._taglia(f, *self.centri[posto], lato, lato)
         return "data:image/jpeg;base64," + base64.b64encode(cv2.imencode(".jpg", a, [cv2.IMWRITE_JPEG_QUALITY, 72])[1]).decode()
@@ -305,6 +344,8 @@ class Lettore:
                 q["accesi"] = self.motori(f, posto, self.p["motori"][v[7:]]); q["arco"] = self.arco(f, posto)
             elif v == "assetto":
                 q["asse"] = self.assetto(f, posto)
+            elif v == "braccia":
+                q["braccia"] = self.braccia(f, posto)
             if ritagli and v in ("assetto", "globo", "braccia"):
                 q["ritaglio"] = self.ritaglio(f, posto)
             o["posti"][posto] = q

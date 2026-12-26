@@ -37,7 +37,7 @@ export class Timeline {
       return { ...e, sopra, etichetta, punto, cerchio, onda, nodo, g: g('voce', nodo, etichetta) };
     });
     this.eventi.replaceChildren(...this.voci.map((v) => v.g));
-    for (const v of this.voci) v.largo = 1.1 * v.etichetta.getComputedTextLength?.() || v.nome.length * 9;
+    for (const v of this.voci) v.largo = v.etichetta.getComputedTextLength?.() || v.nome.length * 9;
   }
 
   _traccia(k) {
@@ -89,7 +89,7 @@ export class Timeline {
     v.punto.animate([{ transform: 'scale(0)' }, { transform: 'scale(1.5)', offset: 0.6 }, { transform: 'none' }], { duration: 420, easing: 'ease-out' });
     const volte = v.id === 'maxq' ? 3 : 1;
     v.onda.animate([{ transform: 'scale(1)', opacity: 0.9 }, { transform: 'scale(4)', opacity: 0 }], { duration: volte > 1 ? 700 : 1100, iterations: volte, easing: 'cubic-bezier(.1,.6,.3,1)' });
-    v.etichetta.animate([{ letterSpacing: '.075em' }, { letterSpacing: '.13em', offset: 0.3 }, { letterSpacing: '.075em' }], { duration: 1200, easing: 'ease-out' });
+    v.etichetta.animate([{ letterSpacing: '.06em' }, { letterSpacing: '.13em', offset: 0.3 }, { letterSpacing: '.06em' }], { duration: 1200, easing: 'ease-out' });
   }
 
   entra(s, t) {

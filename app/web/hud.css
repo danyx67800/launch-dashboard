@@ -1,5 +1,7 @@
-@font-face { font-family: 'HUD'; src: url('font/ShareTech-Regular.ttf') format('truetype'); font-display: block; }
-.hud { position: absolute; inset: 0; overflow: hidden; font-family: 'HUD', 'DIN Alternate', 'Arial Narrow', sans-serif; user-select: none; }
+:root { --notte: #05070c; --chiaro: #eef1f6; --tenue: #8f98a8; --filo: #ffffff1c; --hud: 'HUD', 'DIN Alternate', 'Arial Narrow', sans-serif; }
+@font-face { font-family: 'HUD'; src: url('font/D-DINExp.otf') format('opentype'); font-display: block; }
+@font-face { font-family: 'HUD'; font-weight: 700; src: url('font/D-DINExp-Bold.otf') format('opentype'); font-display: block; }
+.hud { position: absolute; inset: 0; overflow: hidden; font-family: var(--hud); user-select: none; }
 .hud .tela { position: absolute; bottom: 0; width: var(--tela); height: calc(var(--tela) * 9 / 16); overflow: visible; }
 .hud .t-centro { left: 50%; margin-left: calc(var(--tela) / -2); }
 .hud .t-sx { left: 0; }
@@ -20,12 +22,12 @@
 .motore.acceso { fill-opacity: 1; }
 .motore.assente { opacity: 0; }
 .cifre { font-variant-numeric: tabular-nums; }
-.etichetta { font-size: 16.4px; letter-spacing: .06em; text-anchor: middle; fill-opacity: .6; stroke: #fff; stroke-opacity: .2; stroke-width: .3; }
-.stadio, .missione { font-size: 15px; letter-spacing: .09em; stroke: #fff; stroke-width: .35; }
-.stadio { text-anchor: middle; }
-.missione { fill-opacity: .68; stroke-opacity: .3; }
+.etichetta { font-size: 14.6px; letter-spacing: .045em; text-anchor: middle; fill-opacity: .62; }
+.stadio, .missione { font-size: 14.6px; letter-spacing: .055em; }
+.stadio { text-anchor: middle; font-weight: 700; font-size: 14px; }
+.missione { fill-opacity: .72; }
 .orologio-angolo .missione { fill-opacity: .85; }
-.segno { fill-opacity: .62; stroke: #fff; stroke-opacity: .5; stroke-width: .5; letter-spacing: .02em; }
+.segno { fill-opacity: .62; letter-spacing: .02em; font-weight: 700; }
 
 .linea { fill: none; stroke-width: 2; }
 .linea.interna { stroke-width: 1.2; }
@@ -36,8 +38,8 @@
 .onda { fill: none; stroke: #fff; stroke-width: .6; opacity: 0; }
 .passato .cerchio { stroke-opacity: 1; fill-opacity: .8; }
 .passato .punto { opacity: 1; }
-.evento { font-size: 15.6px; letter-spacing: .075em; text-anchor: middle; stroke: #fff; stroke-width: .15; }
-.vivo .evento { stroke-width: .35; }
+.evento { font-size: 14.2px; letter-spacing: .06em; text-anchor: middle; }
+.vivo .evento { font-weight: 700; }
 
 .assetto .filo { fill: none; stroke: #fff; stroke-opacity: .24; stroke-width: 1.5; }
 .assetto .cielo { fill: #000612; fill-opacity: .3; }
@@ -54,7 +56,9 @@
 .scie line { stroke: #fff; stroke-width: .9; stroke-dasharray: 16px 84px; }
 .scie.attive line { animation: scia .7s linear infinite; }
 @keyframes scia { from { stroke-dashoffset: 100px; } to { stroke-dashoffset: 0; } }
-.braccia path { fill: #a4a8ad; fill-opacity: .82; } .braccia .guida { stroke: #1a1d22; stroke-width: 1.6; fill: none; } .braccia .torre { fill: #2b2e33; fill-opacity: .95; }
+.braccio, .preso { transition: opacity .35s; } .braccia .guida { stroke: #5d6167; stroke-width: 2; fill: none; transition: stroke .25s, stroke-width .25s; }
+.braccia .preso { fill: none; stroke: #fff; stroke-opacity: .85; stroke-width: 1.9; stroke-dasharray: 5.5 4.5; opacity: 0; } .braccia.chiusa .preso { opacity: 1; } .braccia.chiusa .guida { stroke: #fff; stroke-width: 3; }
+.braccia.ignoto :is(.braccio, .preso) { opacity: 0; }
 .braccia .specchio { transform: scaleX(-1); }
 .globo .mare { fill: #0b0c0e; } .globo .terre { fill: #b9bbbe; } .globo .luogo { fill: #0008; stroke: #fff; stroke-width: 1.5; } .globo .luogo-centro { fill: #fff; }
 
@@ -64,8 +68,12 @@
 @keyframes respiro { 50% { opacity: .42; } }
 .tempo .cifre { transition: opacity .6s; } .fase-scrub .tempo .cifre { opacity: .38; }
 
-.origine { position: absolute; top: calc(var(--tela) * .031); right: calc(var(--tela) * .021); padding: .34em .8em .3em 1em; font-size: calc(var(--tela) * .0105); letter-spacing: .14em; color: #fff; background: #030812b8; border: 1px solid #ffffff59; }
-.simulata .origine { border-style: dashed; }
+/* origine dei dati: discreta quando e' il webcast, evidente quando e' simulata */
+.origine, .marca { display: inline-flex; align-items: center; gap: .7em; font: 700 max(11px, calc(var(--tela, 100vw) * .0088))/1.2 var(--hud); letter-spacing: .14em; color: #fff; white-space: nowrap; }
+.origine::before, .marca::before { content: ''; width: .5em; height: .5em; background: currentColor; }
+.origine { position: absolute; top: calc(var(--tela) * .031); right: calc(var(--tela) * .024); text-shadow: 0 0 5px #000a, 0 0 2px #000c; }
+.assente .origine::before, .marca.niente::before { background: none; box-shadow: inset 0 0 0 1px currentColor; }
+.simulata .origine, .marca.simulata { padding: .5em .8em .45em; border: 1px dashed #ffffffb3; background: #05070ccc; }
 .simulata .tela { opacity: .82; }
 .confronto .tela { opacity: 1; }
 .assente .tela { opacity: .55; }
