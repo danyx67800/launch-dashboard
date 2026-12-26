@@ -13,12 +13,15 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+from . import posa
+
 W, H = 1280, 720                       # ogni fotogramma arriva gia' scalato a questa misura
 POSTI = ("sx_esterno", "sx_interno", "dx_interno", "dx_esterno")
 SCALA = 3                              # ingrandimento prima di separare le cifre
 CIFRA = (23, 29)                       # larghezza, altezza di un modello di cifra
 ETICHETTE = {"SPEED": "velocita", "ALTITUDE": "quota", "PAYLOADS": "carico", "G-FORCE": "gforza"}
 SOGLIA_VISTA = 0.62
+SOGLIA_GLOBO = 0.78      # il disegno del globo e' piccolo: riflessi e stanze gli somigliano fino a 0,74, quello vero supera sempre 0,8
 
 
 def _anello(n, r, primo):
@@ -244,7 +247,9 @@ class Lettore:
             if v in self.parole:
                 voti[v] = self._somiglia(self.zona(f, v, posto, 2), self.parole[v])
         k = max(voti, key=voti.get)
-        return (k if voti[k] >= SOGLIA_VISTA else None), voti[k], voti
+        if k == "braccia" and .5 <= voti[k] < SOGLIA_VISTA and self.braccia(f, posto):     # chiusi somigliano meno al modello: decide la misura dei due bordi
+            return k, voti[k], voti
+        return (k if voti[k] >= (SOGLIA_GLOBO if k == "globo" else SOGLIA_VISTA) else None), voti[k], voti
 
     # ---- strumenti -------------------------------------------------------------------------------
     def motori(self, f, posto, nome):
@@ -346,9 +351,20 @@ class Lettore:
                 q["asse"] = self.assetto(f, posto)
             elif v == "braccia":
                 q["braccia"] = self.braccia(f, posto)
-            if ritagli and v in ("assetto", "globo", "braccia"):
+            if ritagli and v == "globo":
                 q["ritaglio"] = self.ritaglio(f, posto)
             o["posti"][posto] = q
+        if "compatta" in self.p["zone"] and o["orologio"] and o["orologio"]["dove"] == "centro" and not any(q["vista"] in ETICHETTE.values() for q in o["posti"].values()):
+            letti = {v: self.numero(self._taglia(f, x * W, y * H, round(.0656 * W), round(.0333 * H)), self.p["zone"]["altezza_compatta"] * H)
+                     for v, (x, y) in self.p["zone"]["compatta"].items()}
+            if all(t for t, _ in letti.values()):           # in orbita: niente quadranti, velocita' e quota ai lati dell'orologio. Valgono solo insieme
+                o["posti"] = {p: {"vista": None, "somiglia": 0.0} for p in POSTI}
+                for (v, (t, c)), posto in zip(letti.items(), ("sx_esterno", "sx_interno")):
+                    o["posti"][posto] = {"vista": v, "somiglia": round(c, 3), "testo": t, "conf": round(c, 3), "compatta": True}
+        if self.p.get("hud") == "starship":
+            for posto, q in o["posti"].items():             # accanto ai motori del booster c'e' il booster, altrimenti la nave
+                if q["vista"] == "assetto" and all(o["posti"][posto[:3] + x]["vista"] != "motori:booster" for x in ("esterno", "interno")):
+                    q["posa"] = posa.cerca(f, *self.centri[posto])
         for lato in ("sx", "dx"):
             o["nomi"][lato] = self.nome_stadio(f, lato)
         return o

@@ -16,7 +16,7 @@ h1, h2, p, dl, dd, ol { margin: 0; padding: 0; }
 #velo::before { left: calc(50% - var(--tela, 100vw) / 2); width: var(--tela, 100vw); bottom: 0; height: calc(var(--tela, 100vw) * .122); mask-image: linear-gradient(#0000, #000 30%); -webkit-mask-image: linear-gradient(#0000, #000 30%); }
 #velo::after { left: calc(50% - var(--tela, 100vw) / 2); bottom: calc(var(--tela, 100vw) * .482); width: calc(var(--tela, 100vw) * .19); height: calc(var(--tela, 100vw) * .068); mask-image: linear-gradient(90deg, #000 72%, #0000); -webkit-mask-image: linear-gradient(90deg, #000 72%, #0000); }
 .originale #hud { opacity: 0; } #hud { transition: opacity .35s; }
-.coperta[data-basso] #velo::before, .coperta[data-angolo] #velo::after { opacity: 1; }
+.coperta[data-basso] #velo::before, .coperta[data-angolo] #velo::after { opacity: 1; } .cieco #velo::before { transition: none; }
 
 /* in alto solo il prossimo evento e l'origine dei dati */
 .testa-missione { grid-area: testa; display: flex; justify-content: space-between; align-items: center; gap: 24px; min-height: 2.2em; padding: var(--bordo) var(--bordo) 0; }

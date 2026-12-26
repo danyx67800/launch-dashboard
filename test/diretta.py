@@ -1,4 +1,4 @@
-"""Prova completa sul replay vero (serve la rete e il server acceso su 8138): tre schermi, sincronia, caduta e ripresa, video contro HUD.
+"""Prova completa sul replay vero (serve la rete e il server acceso su 8139): tre schermi, sincronia, caduta e ripresa, video contro HUD.
 Uso: python test/diretta.py [cartella per le immagini]"""
 import asyncio, base64, glob, json, os, sys
 from pathlib import Path
@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).parents[1]))
 from app.lettore import Lettore, carica
 
 EXE = sorted(glob.glob(str(Path.home() / "Library/Caches/ms-playwright/chromium-*/chrome-mac*/*.app/Contents/MacOS/*")))[-1]
-U, X = f"http://127.0.0.1:{os.environ.get('PORTA', 8138)}", "https://x.com/i/broadcasts/"
+U, X = f"http://127.0.0.1:{os.environ.get('PORTA', 8139)}", "https://x.com/i/broadcasts/"
 VOLI = {"starship": ("2YRrVkRznZoApm", 2814), "falcon-9": ("2LPQLRpKyvnjvj", 717)}
 FUORI = Path(sys.argv[1]) if len(sys.argv) > 1 else None
 esiti = []

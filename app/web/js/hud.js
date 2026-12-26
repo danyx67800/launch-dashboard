@@ -25,8 +25,8 @@ export const STRUMENTI = {
   vuoto: { crea: () => new Vuoto(), nutri: () => {} },
   carico: { crea: () => new Valore({ etichetta: 'PAYLOADS', unita: 'DEPLOYED', massimo: 1, formato: (x) => String(Math.round(x)) }), nutri: (s, d) => s.valore(d.carico?.rilasciati ?? null, d.carico?.totale ?? 1) },
   motori: { crea: (v) => new Motori(v.motori), nutri: (s, d) => { s.accesi(d.motori); s.frazione(d.propellente); } },
-  assetto: { crea: (v, d) => new Assetto(d.sagoma ?? v.sagoma), nutri: (s, d) => { s.tipo(d.sagoma); s.angolo(d.angolo); s.originale(d.angolo === null ? d.originali?.assetto : null); s.rientro(d.rientro, d.angolo ?? 0); s.g.style.setProperty('--zampe', d.zampe ?? 0); } },
-  braccia: { crea: () => new Braccia(), nutri: (s, d) => { s.originale(d.braccia ? null : d.originali?.braccia); s.leggi(d.braccia ?? null); } },
+  assetto: { crea: (v, d) => new Assetto(d.sagoma ?? v.sagoma), nutri: (s, d) => { s.tipo(d.sagoma); s.angolo(d.angolo, d.scorcio); s.rientro(d.rientro, d.angolo ?? 0); s.g.style.setProperty('--zampe', d.zampe ?? 0); } },
+  braccia: { crea: () => new Braccia(), nutri: (s, d) => s.leggi(d.braccia ?? null) },
   globo: { crea: () => new Globo(), nutri: (s, d) => { s.originale(d.luogo ? null : d.originali?.globo); if (d.luogo) s.posizione(...d.luogo); } },
 };
 

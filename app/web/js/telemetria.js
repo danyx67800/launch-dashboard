@@ -26,10 +26,10 @@ export class Telemetria {
       const d = c[k];
       for (const [n, u] of Object.entries(d.ritagli ?? {})) this.ritagli[`${k}:${n}`] = u;
       const pila = !c.separato && k === 'booster' && v[k].pila, r = this.ritagli;
-      o[k] = { velocita: d.velocita ?? null, quota: d.quota ?? null, gforza: d.gforza ?? null, motori: d.motori ?? null, propellente: d.propellente ?? null, angolo: d.angolo ?? null,
+      o[k] = { velocita: d.velocita ?? null, quota: d.quota ?? null, gforza: d.gforza ?? null, motori: d.motori ?? null, propellente: d.propellente ?? null, angolo: d.angolo ?? null, scorcio: d.scorcio ?? 1,
         sagoma: pila || v[k].sagoma, braccia: d.braccia ? { sx: d.braccia[0], dx: d.braccia[1], preso: d.braccia[2] } : null, zampe: 0, luogo: null, eta: { velocita: d.eta_velocita, quota: d.eta_quota, motori: d.eta_motori, braccia: d.eta_braccia },
         carico: d.carico === undefined ? null : { rilasciati: d.carico, totale: d.frazione_carico > 0.02 && d.carico ? d.carico / d.frazione_carico : 1 },
-        originali: { assetto: r[`${k}:assetto`], globo: r[`${k}:globo`], braccia: r[`${k}:braccia`] } };
+        originali: { globo: r[`${k}:globo`] } };
     }
     return { t: c.T ?? 0, conT: c.T !== null, origine: 'WEBCAST', fase: c.fase, nota: c.nota, missione: this.nome, veicolo: v, eventi: this.eventi(), orologio: c.T === null ? null : c.orologio, viste: c.viste, separato: c.separato, ...o };
   }
@@ -39,9 +39,12 @@ export class Telemetria {
   leggi(p) {
     if (!this.profilo) return null;
     const s = this.canale.stato, c = this.campione = s.aperta ? this.canale.a(p + s.scarto) : null; let stato;
-    if (c?.origine === 'WEBCAST') { this.muto = 0; stato = this._webcast(c); } else {
+    if (c?.origine === 'WEBCAST') { this.muto = 0; this.leggibile = s.url ?? s.titolo; stato = this._webcast(c); } else {
       this.muto ||= performance.now(); const da = (performance.now() - this.muto) / 1000, attesa = s.solo_orologio ? 0 : SIM_DOPO;
-      if (this.canale.opzioni.simulata !== false && Number.isFinite(c?.T) && da >= attesa) stato = { ...this.sim.stato(c.T), missione: this.nome, conT: true, fase: c.fase ?? (c.T < 0 ? 'conto' : 'volo'), nota: c.nota ?? null, separato: c.T >= this.profilo.separazione };
+      // webcast gia' letto e grafica assente (altra inquadratura, volo finito): restano gli ultimi valori con la loro eta', non si passa a quelli simulati
+      const letti = Number.isFinite(c?.T) && !s.solo_orologio && ((this.leggibile !== undefined && this.leggibile === (s.url ?? s.titolo)) || (c.T >= 0 && ['booster', 'nave'].some((k) => Number.isFinite(c[k]?.velocita ?? c[k]?.quota))));
+      if (letti && !(this.ultimo?.origine === 'WEBCAST' && da <= TIENI)) stato = { ...this._webcast(c), origine: null, conT: false, orologio: null, viste: { sx: null, dx: null } };
+      else if (this.canale.opzioni.simulata !== false && Number.isFinite(c?.T) && da >= attesa) stato = { ...this.sim.stato(c.T), missione: this.nome, conT: true, fase: c.fase ?? (c.T < 0 ? 'conto' : 'volo'), nota: c.nota ?? null, separato: c.T >= this.profilo.separazione };
       else if (this.ultimo?.origine === 'WEBCAST' && da <= TIENI && s.aperta) stato = this.ultimo;
       else stato = this.vuoto();
     }

@@ -37,7 +37,7 @@ export class Quadri {
     const d = stato[this.stadio], n = nomi[this.stadio]; if (this.nome.textContent !== n) this.nome.textContent = n; this._braccia(stato, d);
     for (const [posto, p] of Object.entries(this.pezzi)) {
       this._cambia(p, posto === this.postoBraccia ? 'braccia' : posto); const tipo = p.q.tipoVista;
-      const vuoto = !d || (tipo === 'velocita' || tipo === 'quota' ? d[tipo] === null : tipo === 'motori' ? !d.motori : tipo === 'braccia' ? !d.braccia && !d.originali?.braccia : d.angolo === null && !d.originali?.assetto);
+      const vuoto = !d || (tipo === 'velocita' || tipo === 'quota' ? d[tipo] === null : tipo === 'motori' ? !d.motori : tipo === 'braccia' ? !d.braccia : d.angolo === null);
       const eta = !vuoto && tipo !== 'assetto' ? d.eta?.[tipo] ?? 0 : 0;
       STRUMENTI[tipo].nutri(p.q, d ?? { velocita: null, quota: null, motori: null, propellente: null, angolo: null, braccia: null, sagoma: stato.veicolo[this.stadio].sagoma });
       const t = eta > 3 ? `letto ${fa(eta)}` : ''; if (p.eta.textContent !== t) p.eta.textContent = t;

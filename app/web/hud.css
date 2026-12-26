@@ -44,7 +44,7 @@
 .assetto .filo { fill: none; stroke: #fff; stroke-opacity: .24; stroke-width: 1.5; }
 .assetto .cielo { fill: #000612; fill-opacity: .3; }
 .assetto .nord { font-size: 14px; }
-.assetto.ignoto:not(:has(.con-originale)) { opacity: .4; }
+.assetto .ruota { transition: opacity .35s; } .assetto.ignoto { opacity: .5; } .assetto.ignoto .ruota { opacity: 0; }
 .sagoma .chiaro { fill: url(#metallo); } .sagoma .nero { fill: url(#piastre); }
 .sagoma .grigio { fill: #777b81; } .sagoma .scuro { fill: #34373d; }
 .sagoma .riga { stroke: #8f9399; stroke-width: .8; fill: none; }

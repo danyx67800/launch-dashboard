@@ -73,7 +73,7 @@ export class Canale {
     if (u.T !== null && v.T !== null && v.T >= u.T && v.T - u.T < 1) o.T = u.T + (v.T - u.T) * f;
     for (const k of ['booster', 'nave']) {
       const a = u[k], b = v[k], d = { ...a };
-      for (const n of ['velocita', 'quota', 'propellente', 'angolo']) {
+      for (const n of ['velocita', 'quota', 'propellente', 'angolo', 'scorcio']) {
         if (Number.isFinite(a[n]) && Number.isFinite(b[n])) {
           let q = b[n] - a[n]; if (n === 'angolo') q = ((q + 540) % 360) - 180;
           d[n] = a[n] + q * f;

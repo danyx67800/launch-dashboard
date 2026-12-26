@@ -34,6 +34,11 @@ def controlla_zone(z) -> dict:
         fuori[k] = [num(v[0], -.5, 1, k), num(v[1], -.5, 1, k), num(v[2], .004, .5, k), num(v[3], .004, .3, k)]
     for k, (lo, hi) in SCALARI.items():
         fuori[k] = num(z.get(k), lo, hi, k)
+    if (v := z.get("compatta")) is not None:                # solo Falcon 9: velocita' e quota ai lati dell'orologio, in orbita
+        if not isinstance(v, dict) or set(v) != {"velocita", "quota"} or any(not isinstance(p, list) or len(p) != 2 for p in v.values()):
+            raise ValueError("Zona compatta non valida")
+        fuori["compatta"] = {n: [num(x, 0, 1, "compatta") for x in v[n]] for n in ("velocita", "quota")}
+        fuori["altezza_compatta"] = num(z.get("altezza_compatta"), .008, .1, "altezza_compatta")
     return fuori
 
 

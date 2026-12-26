@@ -1,11 +1,11 @@
-"""Preme ogni pulsante del simulatore con tutti i vettori e controlla che non ci siano errori. Server attivo sulla porta 8138 o su PORTA."""
+"""Preme ogni pulsante del simulatore con tutti i vettori e controlla che non ci siano errori. Server attivo sulla porta 8139 o su PORTA."""
 import asyncio, glob, os, sys
 from pathlib import Path
 from playwright.async_api import async_playwright
 EXE = sorted(glob.glob(str(Path.home() / 'Library/Caches/ms-playwright/chromium_headless_shell-*/*/chrome-headless-shell')))[-1]
 async def uno(b, prof):
     p = await b.new_page(viewport={'width': 1920, 'height': 1080}); err = []; p.on('pageerror', lambda e: err.append(str(e)))
-    await p.goto(f'http://127.0.0.1:{os.environ.get("PORTA", "8138")}/sim.html?profilo={prof}&t=-40'); await p.wait_for_selector('html[data-pronto]'); visti = []
+    await p.goto(f'http://127.0.0.1:{os.environ.get("PORTA", "8139")}/sim.html?profilo={prof}&t=-40'); await p.wait_for_selector('html[data-pronto]'); visti = []
     for x in await p.query_selector_all('button'):
         n = (await x.inner_text()).strip()
         if n == 'Nascondi' or not await x.is_visible(): continue

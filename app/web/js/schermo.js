@@ -66,7 +66,9 @@ function velo(c, p) {                 // segue la grafica del video, non la nost
   // grafica che non sappiamo leggere (Falcon Heavy): i numeri veri sono nel video, quindi non li copriamo con quelli simulati
   B.classList.toggle('originale', !!canale.stato.solo_orologio && !!c?.orologio);
   const poi = canale.stato.aperta ? canale.a(p + 0.6) : null, cc = [c, poi].filter((x) => x?.origine);
-  const basso = cc.some((x) => x.orologio === 'centro' || x.viste.sx || x.viste.dx), angolo = cc.some((x) => x.orologio === 'angolo');
+  // dopo un salto non si sa ancora che cosa mostra il video: resta coperto finche' non arriva la lettura, cosi' la grafica originale non riaffiora
+  const s = canale.stato, cieco = !!s.aperta && !s.solo_orologio && (!c || !!s.attende); B.classList.toggle('cieco', cieco);
+  const basso = cieco || cc.some((x) => x.orologio === 'centro' || x.viste.sx || x.viste.dx), angolo = cc.some((x) => x.orologio === 'angolo');
   if (basso !== ('basso' in D)) { if (basso) D.basso = ''; else delete D.basso; } if (angolo !== ('angolo' in D)) { if (angolo) D.angolo = ''; else delete D.angolo; }
 }
 function disegna() {

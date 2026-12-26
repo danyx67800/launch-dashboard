@@ -1,4 +1,4 @@
-"""Editor di calibrazione su un fotogramma vero (serve la rete e il server su 8138). Lavora sul profilo Falcon 9 e alla fine ripristina l'originale.
+"""Editor di calibrazione su un fotogramma vero (serve la rete e il server su 8139). Lavora sul profilo Falcon 9 e alla fine ripristina l'originale.
 Uso: python test/calibrazione.py [cartella per le immagini]"""
 import asyncio, glob, os, sys
 from pathlib import Path
@@ -7,7 +7,7 @@ import httpx
 from playwright.async_api import async_playwright
 
 EXE = sorted(glob.glob(str(Path.home() / "Library/Caches/ms-playwright/chromium-*/chrome-mac*/*.app/Contents/MacOS/*")))[-1]
-U = f"http://127.0.0.1:{os.environ.get('PORTA', 8138)}"; FUORI = Path(sys.argv[1]) if len(sys.argv) > 1 else None; esiti = []
+U = f"http://127.0.0.1:{os.environ.get('PORTA', 8139)}"; FUORI = Path(sys.argv[1]) if len(sys.argv) > 1 else None; esiti = []
 def esito(nome, ok, nota=""): esiti.append(bool(ok)); print("OK  " if ok else "NO  ", nome, nota, flush=True)
 
 

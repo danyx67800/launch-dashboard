@@ -66,16 +66,39 @@ async def main():
             # opzioni per tutti
             await K.click("[data-o=overlay]"); await B.wait_for_timeout(400); esito("grafica spenta da /control", await B.evaluate("getComputedStyle(document.querySelector('#hud')).visibility") == "hidden"); await K.click("[data-o=overlay]")
 
+            # ingresso dei bracci: lo strumento e' sempre quello disegnato, anche nel mezzo secondo in cui l'angolo non si legge ancora
+            await A.evaluate("""() => { window.visti = { foto: 0, torre: 0 }; const f = () => { for (const x of document.querySelectorAll('.quadro .braccia')) { visti.torre++; if (x.querySelector('.con-originale, image')) visti.foto++; } requestAnimationFrame(f); }; f(); }""")
+            await c.post("/api/apri", json={"url": X + "2YRrVkRznZoApm", "profilo": "starship", "da": 2814.98 + 342}); await A.wait_for_function("prova.stato?.T > 347 && prova.stato.T < 360 && prova.stato.booster?.braccia", timeout=25000); v = await A.evaluate("window.visti"); esito("ingresso dei bracci: mai il ritaglio del webcast", v["foto"] == 0 and v["torre"] > 20, str(v))
+
             # cattura: i bracci della torre letti dal webcast compaiono tra gli strumenti e si chiudono sul booster
             await c.post("/api/apri", json={"url": X + "2YRrVkRznZoApm", "profilo": "starship", "da": 2814.98 + 377}); await A.wait_for_function("prova.canale.stato.hud === 'starship' && prova.stato?.booster?.braccia && prova.stato.T > 377", timeout=20000); x = await A.evaluate("prova.stato.booster.braccia")
             await A.wait_for_function("prova.stato?.booster?.braccia?.preso && document.querySelector('.quadro .braccia.chiusa')", timeout=16000); y = await A.evaluate("[prova.stato.T, prova.stato.booster.braccia.sx, prova.stato.booster.braccia.dx, document.querySelectorAll('.quadro .assetto').length, prova.stato.origine]")
             esito("cattura: bracci letti, chiusi e in vista", x["sx"] > 40 and 387 < y[0] < 391 and abs(y[1] - 8) < 4 and abs(y[2] + 5) < 4 and y[3] == 0 and y[4] == "WEBCAST", f"da {x['sx']:.0f}° a {y[1]:.0f}°/{y[2]:.0f}°, presa a T+{y[0]:.0f}")
             if FUORI: await A.screenshot(path=FUORI / "cattura.png")
 
+            # salto sulla cattura: la grafica del webcast resta coperta anche mentre si aspetta la telemetria del punto nuovo
+            await c.post("/api/vai", json={"valore": 2814.98 + 100}); await B.wait_for_function("prova.stato?.T > 100 && prova.stato.T < 130 && 'basso' in document.body.dataset", timeout=20000); await B.wait_for_timeout(600)
+            await B.evaluate("""() => { window.scoperti = [0, 0]; const v = document.querySelector('#velo'), f = () => { scoperti[0]++; if (+getComputedStyle(v, '::before').opacity < .95) scoperti[1]++; requestAnimationFrame(f); }; f(); }""")
+            await c.post("/api/vai", json={"valore": 2814.98 + 388}); await B.wait_for_function("prova.stato?.T > 389 && prova.stato.T < 400 && prova.stato.booster?.braccia?.preso", timeout=20000); v = await B.evaluate("window.scoperti"); esito("salto sulla cattura: grafica del webcast sempre coperta", v[0] > 30 and v[1] == 0, f"{v[1]} fotogrammi scoperti su {v[0]}")
+
+            # direzione della nave: di scorcio, letta e disegnata, mai il ritaglio del webcast
+            await c.post("/api/vai", json={"valore": 80802}); await B.wait_for_function("prova.stato?.T > 78100 && Number.isFinite(prova.stato.nave?.angolo)", timeout=25000); await B.wait_for_timeout(1500)
+            v = await B.evaluate("[prova.stato.nave.angolo, prova.stato.nave.scorcio, document.querySelectorAll('.assetto image, .assetto .con-originale').length, prova.stato.viste.dx.interno, document.querySelectorAll('#hud .assetto:not(.ignoto) .ruota').length]"); esito("direzione della nave: letta e disegnata", -155 < v[0] < -130 and v[1] < .8 and v[2] == 0 and v[3] == "assetto:nave" and v[4] >= 1, str(v))
+            if FUORI: await B.screenshot(path=FUORI / "nave-direzione.png")
+
             # Falcon Heavy: si legge solo l'orologio, i valori sono simulati e dichiarati
             await c.post("/api/apri", json={"url": X + "1jxXgBanvZeJZ", "profilo": "falcon-heavy", "da": 4086 + 60}); await A.wait_for_function("prova.canale.stato.hud === 'falcon-heavy' && prova.canale.stato.corre && prova.stato?.origine === 'SIMULATA'", timeout=20000); await A.wait_for_timeout(1500); x = await A.evaluate("[prova.stato.t - (prova.canale.posizione() - 4086.5), document.querySelector('.testa-missione .marca').textContent]")
             esito("Falcon Heavy: orologio vero, valori SIMULATA", abs(x[0]) < 1.5 and x[1] == "SIMULATA", str(x))
             if FUORI: await A.screenshot(path=FUORI / "heavy-booster.png")
+
+            # Falcon 9 in orbita: velocita' e quota accanto all'orologio diventano i quadranti della nave
+            await c.post("/api/apri", json={"url": X + "2gqOaJVRyzQolq", "profilo": "falcon-9", "da": 1465.6 + 545}); await B.wait_for_function("prova.stato?.T > 548 && prova.stato.T < 565 && prova.stato.viste.sx", timeout=25000); await B.wait_for_timeout(2500)
+            v = await B.evaluate("[prova.stato.origine, prova.stato.viste.sx.esterno, prova.stato.nave.velocita, prova.stato.nave.quota, prova.stato.booster.velocita, getComputedStyle(document.querySelector('#velo'), '::before').opacity]"); esito("grafica compatta in orbita: letta e coperta", v[:2] == ["WEBCAST", "velocita:nave"] and abs(v[2] - 26863) < 4 and 251 < v[3] < 254 and v[4] is None and float(v[5]) > .95, str(v))
+            if FUORI: await B.screenshot(path=FUORI / "compatta.png")
+
+            # volo finito: sul cartello di chiusura non compaiono valori simulati
+            await c.post("/api/apri", json={"url": X + "2LPQLRpKyvnjvj", "profilo": "falcon-9", "da": 716.2 + 573}); await B.wait_for_function("prova.stato?.origine === 'WEBCAST' && prova.stato.T > 573", timeout=20000); await B.wait_for_function("prova.stato?.T > 597", timeout=30000)
+            v = await B.evaluate("[prova.stato.origine, prova.stato.nave?.velocita ?? null, prova.stato.viste.sx, document.querySelectorAll('#hud .simulata').length]"); esito("volo finito: nessun valore simulato", v == [None, None, None, 0], str(v))
 
             # fine del replay: riepilogo sullo schermo della missione
             await c.post("/api/apri", json={"url": X + "2LPQLRpKyvnjvj", "profilo": "falcon-9", "da": 1312}); await C.wait_for_function("!document.querySelector('#dopo').hidden && document.querySelectorAll('#dopo .numero').length > 1", timeout=30000); await C.wait_for_timeout(1500); f = await C.evaluate("[prova.canale.posizione(), prova.canale.stato.durata]"); esito("a fine replay compare il riepilogo e il tempo si ferma", abs(f[0] - f[1]) < .1, str(f))

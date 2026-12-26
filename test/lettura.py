@@ -9,6 +9,7 @@ import numpy as np
 RADICE = Path(__file__).parents[1]; sys.path.insert(0, str(RADICE))
 from app import sorgente
 from app.interprete import Interprete
+from app import posa
 from app.lettore import POSTI, Lettore, carica
 from app.profili import Profili, controlla_zone
 from app.registro import Registro
@@ -62,11 +63,36 @@ class Lettura(unittest.TestCase):
 
     def test_bracci_della_torre(self):
         """Angoli dei due bracci e cattura, misurati a occhio sui fotogrammi a 1080p delle due catture di Flight 16."""
-        L = Lettore(PROFILO("starship")); attesi = {"aperti": ("sx_interno", 50, 50, False), "mezzo": ("sx_interno", 38, 18, False), "presa": ("sx_interno", 7, -5, True), "nave-aperti": ("sx_esterno", 50, 50, False), "nave-presa": ("sx_esterno", 2, 1, True)}
+        L = Lettore(PROFILO("starship")); attesi = {"aperti": ("sx_interno", 50, 50, False), "mezzo": ("sx_interno", 38, 18, False), "presa": ("sx_interno", 7, -5, True), "nave-aperti": ("sx_esterno", 50, 50, False), "nave-presa": ("sx_esterno", 2, 1, True), "nave-tenue": ("sx_esterno", 1, 2, True)}
         for n, (posto, sx, dx, preso) in attesi.items():
-            f = np.zeros((720, 1280), np.uint8); f[620:] = cv2.imread(str(RADICE / f"test/fotogrammi/bracci-{n}.png"), cv2.IMREAD_GRAYSCALE); q = L.leggi(f, ritagli=False)["posti"][posto]
+            f = np.zeros((720, 1280), np.uint8); f[620:] = cv2.imread(str(RADICE / f"test/fotogrammi/bracci-{n}.png"), cv2.IMREAD_GRAYSCALE); q = L.leggi(f)["posti"][posto]
             with self.subTest(n):
-                self.assertEqual(q["vista"], "braccia"); self.assertAlmostEqual(q["braccia"][0], sx, delta=3); self.assertAlmostEqual(q["braccia"][1], dx, delta=3); self.assertEqual(q["braccia"][2], preso)
+                self.assertEqual(q["vista"], "braccia"); self.assertAlmostEqual(q["braccia"][0], sx, delta=3); self.assertAlmostEqual(q["braccia"][1], dx, delta=3); self.assertEqual(q["braccia"][2], preso); self.assertNotIn("ritaglio", q)   # i bracci si disegnano sempre, mai il ritaglio del webcast
+
+    def test_direzione_della_nave(self):
+        """Icona della nave in ombra, su fondo chiaro, di scorcio e in piedi: angoli misurati a occhio su Flight 15 e 16."""
+        L = Lettore(PROFILO("starship")); tavola = cv2.imread(str(RADICE / "test/fotogrammi/nave-assetti.png"), cv2.IMREAD_GRAYSCALE); attesi = json.loads((RADICE / "test/fotogrammi/nave-assetti.json").read_text()); versi = 0
+        for i, a in enumerate(attesi):
+            g, lungo, somiglia, margine = posa.cerca(tavola[:, i * 101:(i + 1) * 101], 50, 50); d = abs((g - a["gradi"] + 180) % 360 - 180)
+            with self.subTest(a):
+                self.assertLess(min(d, 180 - d), 9); self.assertGreater(somiglia, .42)
+                if a.get("scorcio"): self.assertLess(lungo, .75)
+            versi += d < 90
+        self.assertGreaterEqual(versi, len(attesi) - 2)     # sul verso un singolo fotogramma puo' sbagliare: decide l'interprete nel tempo
+        caso = np.random.default_rng(4); self.assertLess(max(posa.cerca(cv2.GaussianBlur(caso.integers(0, 255, (101, 101), np.uint8), (0, 0), 1 + i % 6), 50, 50)[2] for i in range(60)), .42)
+
+    def test_g_force_non_e_velocita(self):
+        """Nel rientro della nave il webcast mostra G-FORCE: non deve finire tra le velocita'."""
+        f = np.zeros((720, 1280), np.uint8); f[620:] = cv2.imread(str(RADICE / "test/fotogrammi/gforza-nave.png"), cv2.IMREAD_GRAYSCALE); q = Lettore(PROFILO("starship")).leggi(f)["posti"]
+        self.assertEqual(q["dx_esterno"]["vista"], "gforza"); self.assertEqual(q["sx_esterno"]["vista"], "velocita")
+
+    def test_falcon_9_fotogrammi(self):
+        """1 senza base nel conto alla rovescia, velocita' e quota accanto all'orologio, stanze e riflessi che somigliano al globo."""
+        L = Lettore(PROFILO("falcon-9")); r = {n: L.leggi(cv2.imread(str(RADICE / f"test/fotogrammi/f9-{n}.png"), cv2.IMREAD_GRAYSCALE)) for n in ("uno", "compatta", "sala", "lamina")}
+        viste = lambda n: [r[n]["posti"][p]["vista"] for p in POSTI]
+        self.assertEqual(r["uno"]["orologio"]["t"], -495); self.assertEqual(viste("uno"), [None] * 4); self.assertEqual(viste("sala"), [None] * 4)
+        q = r["compatta"]["posti"]; self.assertEqual(viste("compatta"), ["velocita", "quota", None, None]); self.assertEqual((q["sx_esterno"]["testo"], q["sx_interno"]["testo"], r["compatta"]["orologio"]["t"]), ("26864", "253", 561))
+        self.assertNotIn("globo", viste("lamina"))
 
     def test_senza_grafica(self):
         L = Lettore(PROFILO("starship")); caso = np.random.default_rng(1)
@@ -119,6 +145,20 @@ class Interpretazione(unittest.TestCase):
         self.assertTrue(all(x["booster"].get("quota") is None and x["nave"].get("braccia") is None for x in u)); self.assertEqual(u[-1]["nave"]["quota"], 157)
         self.assertEqual(bracci[59][2], True); self.assertEqual(bracci[30][2], False); self.assertGreater(u[-1]["booster"]["eta_braccia"], 5); self.assertEqual(u[30]["viste"]["sx"]["interno"], "braccia:booster")
 
+    def test_verso_della_nave(self):
+        """Il verso si decide con piu' letture, resiste a qualche errore, segue la rotazione e non resta mai senza angolo."""
+        vero = lambda s: (100 + 12 * s + 180) % 360 - 180
+        def f(s):
+            i = round(s * 10); sbaglia = i % 5 == 2; g = vero(s) + (180 if sbaglia else 0)
+            return lettura(500 + int(s), None, {"interno": {"vista": "assetto", "somiglia": 1, "asse": None, "posa": ((g + 180) % 360 - 180, .9, .6, .01 if sbaglia else .05)}, "esterno": mot("nave", 6, 6)}, (None, "nave"))
+        _, u = self.corsa(f, 15); visti = [x for x in u if (x["viste"]["dx"] or {}).get("interno") == "assetto:nave"]
+        self.assertGreater(len(visti), 130); self.assertTrue(all(x["nave"]["angolo"] is not None and abs((x["nave"]["angolo"] - vero(x["s"]) + 180) % 360 - 180) < 12 for x in visti[1:])); self.assertTrue(all(not x["nave"]["ritagli"] for x in u))
+
+    def test_aperto_ore_dopo_il_lancio(self):
+        """Dopo ore di volo resta solo la nave: nulla va al booster, nemmeno senza il nome dello stadio."""
+        _, u = self.corsa(lambda s: lettura(81050 + int(s), {"esterno": num("velocita", "540"), "interno": num("quota", "10.0")}), 8)
+        self.assertTrue(all(x["booster"].get("velocita") is None for x in u)); self.assertEqual(u[-1]["nave"]["velocita"], 540); self.assertEqual(u[-1]["viste"]["sx"]["esterno"], "velocita:nave")
+
     def test_hold_e_nuovo_t0(self):
         def f(s):
             t = -40 + int(s) if s < 6 else -34 if s < 16 else -600 + int(s - 16); return lettura(t)
@@ -140,6 +180,45 @@ class Interpretazione(unittest.TestCase):
         _, u = self.corsa(f, 12, profilo="falcon-9"); viste = {json.dumps(x["viste"]["sx"]) for x in u if x["viste"]["sx"]}
         self.assertTrue(all("nave" not in v for v in viste), viste); self.assertEqual(u[30]["booster"]["gforza"], 3.6); self.assertGreater(u[-1]["nave"]["velocita"], u[-1]["booster"]["velocita"]); self.assertEqual(u[-1]["viste"]["dx"]["nome"], "STAGE 2")
 
+    def test_falcon_9_solo_primo_stadio(self):
+        """Missioni militari: il secondo stadio non compare mai, dopo lo spegnimento i numeri sono solo del primo."""
+        def f(s):
+            return lettura(140 + int(s), {"esterno": num("velocita", str(7700 - int(s * 20))), "interno": num("quota", f"{58 + s:.1f}")}, {"interno": num("gforza", "1.0"), "esterno": mot("booster", 9 if s < 5 else 0, 9)})
+        _, u = self.corsa(f, 20, profilo="falcon-9")
+        self.assertEqual(u[-1]["booster"]["eta_velocita"], 0); self.assertGreater(u[-1]["nave"]["eta_velocita"], 10); self.assertTrue(u[-1]["separato"]); self.assertEqual(u[-1]["viste"]["sx"]["esterno"], "velocita:booster")
+
+    def test_falcon_9_il_booster_esce(self):
+        """Motore e G-FORCE della nave insieme, senza nomi: anche i numeri a sinistra passano alla nave."""
+        def f(s):
+            if s < 6:
+                return lettura(460 + int(s), {"esterno": mot("booster", 0, 9), "interno": num("quota", "0.0")}, {"interno": num("velocita", str(25400 + int(s * 30))), "esterno": num("quota", "168")}, ("booster", "nave"))
+            if s < 7:
+                return lettura(460 + int(s))
+            return lettura(460 + int(s), {"esterno": num("velocita", str(25400 + int(s * 30))), "interno": num("quota", "168")}, {"interno": num("gforza", "4.8"), "esterno": mot("nave", 1, 1)})
+        I, _ = self.corsa(lambda s: lettura(150 + int(s), {"esterno": num("velocita", "7000"), "interno": num("quota", "60.0")}, {"interno": num("gforza", "3.0"), "esterno": mot("booster", 9, 9)}), 1, profilo="falcon-9"); self.assertTrue(I.sx_booster)
+        u = []
+        for i in range(140):
+            u += I.aggiungi(20 + i * .1, f(i * .1))
+        u += I.svuota(); self.assertEqual(max(x["booster"].get("quota") or 0 for x in u if x["s"] > 24), 0); self.assertEqual(u[-1]["nave"]["quota"], 168); self.assertEqual(u[-1]["viste"]["sx"], {"esterno": "velocita:nave", "interno": "quota:nave"})
+
+    def test_falcon_9_in_orbita(self):
+        """Aperto in orbita: tutto alla nave, anche oltre i 600 km. Un falso globo senza orologio al centro non conta."""
+        _, u = self.corsa(lambda s: lettura(3300 + int(s), {"esterno": num("velocita", "26086"), "interno": num("quota", "35780")}), 6, profilo="falcon-9")
+        self.assertTrue(all(not x["booster"].get("velocita") and not x["booster"].get("quota") for x in u)); self.assertEqual((u[-1]["nave"]["velocita"], u[-1]["nave"]["quota"]), (26086, 35780))
+        _, u = self.corsa(lambda s: lettura(524 + int(s), {"esterno": num("velocita", "26866"), "interno": num("quota", "252")}, {"interno": num("gforza", "0.0")}), 5, profilo="falcon-9")
+        self.assertTrue(all((x["viste"]["sx"] or {"esterno": "nave"})["esterno"].endswith("nave") for x in u))
+        sala = lettura(-700, {"interno": {"vista": "globo", "somiglia": .9}}); sala["orologio"]["dove"] = "angolo"
+        I, u = self.corsa(lambda s: sala, 8, profilo="falcon-9"); self.assertTrue(all(x["viste"] == {"sx": None, "dx": None} for x in u)); self.assertFalse(I.nave_vista)
+
+    def test_immagini_rovinate_e_dissolvenze(self):
+        """Un fotogramma rovinato non spegne nove motori, un quadrante che svanisce non spegne la nave, un numero a meta' non entra."""
+        sx = lambda s: {"esterno": num("velocita", str(2800 + int(s * 60))), "interno": num("quota", f"{21 + s * .5:.1f}")}
+        _, u = self.corsa(lambda s: lettura(95 + int(s), sx(s), {"interno": num("gforza", "2.4"), "esterno": mot("booster", 0 if 4.95 < s < 5.05 else 9, 9)}), 9, profilo="falcon-9")
+        self.assertTrue(all(sum(x["booster"]["motori"]) == 9 for x in u if x["booster"].get("motori")))
+        nave = lambda s, m: lettura(150 + int(s), sx(s), {"interno": num("velocita", "652" if .55 < s < .85 else str(6520 + int(s * 5))), **({"esterno": m} if m else {})}, ("booster", "nave") if s > .9 else (None, None))
+        _, u = self.corsa(lambda s: nave(s, mot("nave", 1 if s < 5 else 0, 1) if s < 5.3 else None), 9, profilo="falcon-9"); self.assertEqual(u[-1]["nave"]["motori"], [True]); self.assertGreater(min(x["nave"]["velocita"] for x in u if x["nave"].get("velocita")), 2000)
+        _, u = self.corsa(lambda s: nave(s, mot("nave", 1 if s < 5 else 0, 1)), 9, profilo="falcon-9"); self.assertEqual(u[-1]["nave"]["motori"], [False]); self.assertEqual(next(round(x["s"], 1) for x in u if x["s"] > 4 and x["nave"]["motori"] == [False]), 5.0)
+
 
 class Archivio(unittest.TestCase):
     def test_registro(self):
@@ -158,6 +237,10 @@ class Archivio(unittest.TestCase):
             for k, v in (("raggio", float("nan")), ("raggio", 5), ("numero", [0, 0, 1]), ("sx_esterno", ["a", 0]), ("numero", None), ("raggio", True)):
                 with self.assertRaises(ValueError):
                     controlla_zone({**z, k: v})
+            f = p.carica("falcon-9")["zone"]; self.assertEqual(controlla_zone(f)["compatta"], f["compatta"])
+            for v in ({"velocita": [.3, .9]}, {"velocita": [.3, .9], "quota": [2, .9]}, [1, 2]):
+                with self.assertRaises(ValueError):
+                    controlla_zone({**f, "compatta": v})
             with self.assertRaises(KeyError):
                 p.carica("../starship")
             (Path(d) / "starship.json").write_text("{rotto"); self.assertEqual(p.carica("starship")["zone"]["raggio"], .0345)

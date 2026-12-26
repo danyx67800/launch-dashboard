@@ -1,10 +1,10 @@
-"""Prove nel browser: sequenze, interruzioni, momenti, formati, fluidita'. Il server deve essere attivo sulla porta 8138 o su PORTA."""
+"""Prove nel browser: sequenze, interruzioni, momenti, formati, fluidita'. Il server deve essere attivo sulla porta 8139 o su PORTA."""
 import asyncio, glob, os, sys
 from pathlib import Path
 from playwright.async_api import async_playwright
 
 EXE = sorted(glob.glob(str(Path.home() / 'Library/Caches/ms-playwright/chromium_headless_shell-*/*/chrome-headless-shell')))
-PORTA = os.environ.get('PORTA', '8138')
+PORTA = os.environ.get('PORTA', '8139')
 U = f'http://127.0.0.1:{PORTA}/sim.html?pulito&'
 FUORI = Path(sys.argv[1]) if len(sys.argv) > 1 else None
 ESITI = []

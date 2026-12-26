@@ -181,11 +181,12 @@ export class Assetto extends Semplice {
     const a = alto?.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-26px)', opacity: 0 }], { duration: 1500, easing: 'cubic-bezier(.4,0,.8,.6)', fill: 'forwards' });
     if (a) a.finished.then(() => vecchio.remove()); else vecchio.remove();
   }
-  angolo(gradi) {
-    this.g.classList.toggle('ignoto', gradi === null || gradi === undefined);
-    if (gradi === null || gradi === undefined || Math.abs(gradi - (this._a ?? 1e9)) < 0.05) return;
-    this._a = gradi;
-    this.ruota.setAttribute('transform', `rotate(${gradi.toFixed(2)})`);
+  /** Direzione della punta; scorcio = lunghezza apparente, 1 di fianco e 0 verso chi guarda. Se non si conosce resta la sfera senza veicolo, mai il ritaglio del webcast. */
+  angolo(gradi, scorcio = 1) {
+    const ignoto = gradi === null || gradi === undefined; this.g.classList.toggle('ignoto', ignoto);
+    if (ignoto || (Math.abs(gradi - (this._a ?? 1e9)) < 0.05 && Math.abs(scorcio - this._k) < 0.005)) return;
+    this._a = gradi; this._k = scorcio;
+    this.ruota.setAttribute('transform', `rotate(${gradi.toFixed(2)}) scale(1 ${Math.max(0.3, scorcio).toFixed(3)})`);
   }
   rientro(si, direzione = 0) { this.scie.classList.toggle('attive', !!si); this.scie.setAttribute('transform', `rotate(${direzione})`); }
 }
@@ -204,7 +205,7 @@ export class Braccia extends Semplice {
       disco(), el('path', { class: 'torre', fill: `url(#${b})`, d: 'M-6 25.6Q-8.4 26-9.8 29L-16 46L-21 82H21L16 46L9.8 29Q8.4 26 6 25.6Z' }), this.dx, g('specchio', this.sx), this.veicolo);
     this.leggi(null);
   }
-  /** b: {sx, dx, preso} oppure null se non letto: allora resta solo la torre. */
+  /** b: {sx, dx, preso} oppure null se non letto: allora resta solo la torre, mai il ritaglio del webcast. */
   leggi(b) {
     this.g.classList.toggle('ignoto', !b);
     if (!b) return;

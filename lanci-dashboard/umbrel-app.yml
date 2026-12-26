@@ -4,7 +4,7 @@ storage:
   dataRoot: data
 category: media
 name: Launch Dashboard
-version: "1.0.1"
+version: "1.0.2"
 tagline: I lanci SpaceX in diretta, con la telemetria su uno o più schermi
 icon: https://raw.githubusercontent.com/danyx67800/launch-dashboard/main/lanci-dashboard/icon.png
 description: >-
@@ -28,16 +28,22 @@ description: >-
 
   Progetto non ufficiale per uso personale, senza alcun legame con SpaceX.
 releaseNotes: >-
-  Nuova grafica e bracci della torre.
+  Letture più complete dei Falcon 9 e strumenti sempre disegnati dall'app.
 
 
-  - I bracci della torre, letti dal webcast, compaiono alla cattura del booster e della nave su tutti gli schermi con gli strumenti
+  - Bracci della torre e direzione della nave: sempre lo strumento dell'app, mai il ritaglio del webcast
 
-  - Schermi e comandi più puliti, più vicini alla grafica del webcast, con un nuovo carattere
+  - Falcon 9 in orbita: velocità e quota si leggono anche quando il webcast le mostra accanto all'orologio, e anche oltre i 600 km
 
-  - Con Falcon Heavy i valori simulati non coprono più quelli del webcast
+  - Missioni in cui il webcast segue solo il primo stadio: dopo la separazione i suoi dati non vengono più attribuiti al secondo
 
-  - Corretto un istante in cui la quota della nave veniva attribuita al booster dopo la cattura
+  - Aprendo un webcast a volo inoltrato, i valori della nave non finiscono più al booster
+
+  - Conto alla rovescia continuo: alcune cifre dell'orologio piccolo non venivano lette
+
+  - A volo finito restano gli ultimi valori letti, con la loro età, invece di quelli simulati
+
+  - Immagini disturbate, dissolvenze e riprese in studio non vengono più scambiate per strumenti
 
 developer: danyx67800
 website: https://github.com/danyx67800/launch-dashboard
