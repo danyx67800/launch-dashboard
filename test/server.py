@@ -55,6 +55,25 @@ class Calendario(unittest.TestCase):
         self.l.aggiorna(); self.ora += 9999; self.risposta = lambda r: httpx.Response(200, json={"results": [lancio(net="2026-12-30T02:05:00Z")]}); self.l.aggiorna(); r = self.l.pubblico()["rinvio"]; self.assertEqual(r["a"] - r["da"], 45 * 60)
 
 
+class Pagine(unittest.TestCase):
+    def test_versione_nei_file(self):
+        """Ogni pagina non resta in memoria e chiama solo file con la versione nell'indirizzo: dopo un aggiornamento non si mescolano."""
+        import asyncio, os, re; os.environ.update(DATI=tempfile.mkdtemp(), LANCI="no"); from app import server
+        async def giro():
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=server.app), base_url="http://app") as c:
+                for via in ("live", "booster", "ship", "mission", "telemetria", "all", "control", "riepilogo", "calibra.html", "sim.html"):
+                    r = await c.get("/" + via); file = re.findall(r"""["']([^"']+\.(?:js|css))["']""", r.text)
+                    self.assertEqual((r.status_code, r.headers["cache-control"]), (200, "no-store"), via); self.assertIn(f'data-pagine="{server.IMPRONTA}"', r.text); self.assertTrue(file, via)
+                    for f in file:
+                        self.assertTrue(f.removeprefix("./").startswith(f"v/{server.IMPRONTA}/"), f"{via}: {f}"); x = await c.get("/" + f.removeprefix("./")); self.assertEqual(x.status_code, 200); self.assertIn("immutable", x.headers["cache-control"])
+                x = await c.get("/v/altra/js/hud.js"); self.assertEqual(x.status_code, 404); self.assertNotIn("immutable", x.headers["cache-control"])
+        asyncio.run(giro())
+
+    def test_pagine_vecchie_sollecitate_una_volta(self):
+        from app.server import da_ricaricare, sollecitate
+        sollecitate.clear(); self.assertEqual([da_ricaricare("a"), da_ricaricare("a"), da_ricaricare("b")], [True, False, True])
+
+
 class Visione(unittest.TestCase):
     def test_t0(self):
         self.assertAlmostEqual(concorda([(100, -600), (400, -300), (1000, 299.4)]), 700, delta=1); self.assertIsNone(concorda([(100, -43200), (400, -43200), (900, -43200)]), "un orologio fermo non da' il T-0"); self.assertIsNone(concorda([(100, -600)]))

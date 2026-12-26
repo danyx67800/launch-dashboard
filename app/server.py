@@ -6,6 +6,7 @@ import hashlib
 import json
 import logging
 import os
+import re
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -15,7 +16,7 @@ import cv2
 import numpy as np
 from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -117,7 +118,11 @@ async def protezioni(r: Request, avanti):
         return JSONResponse({"detail": "Richiesta da un'altra origine"}, 403)
     x = await avanti(r)
     x.headers["X-Content-Type-Options"] = "nosniff"
-    if not r.url.path.startswith("/hls/"):
+    if r.url.path.startswith(f"/v/{IMPRONTA}/") and x.status_code in (200, 304):
+        x.headers["Cache-Control"] = "private, max-age=31536000, immutable"     # l'indirizzo cambia a ogni versione
+    elif x.headers.get("content-type", "").startswith("text/html"):
+        x.headers["Cache-Control"] = "no-store"             # tornando indietro o riaprendo una scheda il browser non chiede conferma: la pagina non deve restare in memoria
+    elif not r.url.path.startswith("/hls/"):
         x.headers["Cache-Control"] = "no-cache"
     return x
 
@@ -257,12 +262,15 @@ def salute():
 
 # ---- stato in tempo reale -------------------------------------------------------------------------
 @app.websocket("/ws")
-async def ws(w: WebSocket, ruolo: str = "live", id: str = "", numero: int = 0):
+async def ws(w: WebSocket, ruolo: str = "live", id: str = "", numero: int = 0, pagine: str = ""):
     if not stessa_origine(w.headers):
         await w.close(1008); return
     await w.accept()
     io = schermi.entra(id, ruolo, agente(w.headers.get("user-agent", "")), numero); q = io.coda
-    for m in ({"tipo": "benvenuto", "id": io.id, "numero": io.numero, "ruolo": io.ruolo, "pagine": IMPRONTA}, {"tipo": "opzioni", "opzioni": schermi.opzioni}, {"tipo": "lanci", **lanci.pubblico()}):
+    benvenuto = {"tipo": "benvenuto", "id": io.id, "numero": io.numero, "ruolo": io.ruolo, "pagine": IMPRONTA}
+    if not pagine and da_ricaricare(id or f"{ruolo} {io.agente}"):
+        q.put_nowait(json.dumps(benvenuto | {"pagine": "precedente"}))
+    for m in (benvenuto, {"tipo": "opzioni", "opzioni": schermi.opzioni}, {"tipo": "lanci", **lanci.pubblico()}):
         q.put_nowait(json.dumps(m))
     q.put_nowait(sessione.completo()); sessione.schermi.add(q)
 
@@ -288,6 +296,20 @@ async def ws(w: WebSocket, ruolo: str = "live", id: str = "", numero: int = 0):
         for c in compiti:
             c.cancel()
         await asyncio.gather(*compiti, return_exceptions=True)
+
+
+sollecitate: dict[str, float] = {}
+
+
+def da_ricaricare(chi: str) -> bool:
+    """Le pagine fino alla 1.0.2 non dicono la loro versione e, riprese dalla memoria del browser, non sanno di essere vecchie.
+    Si ricaricano se vedono cambiare l'impronta del server: gliene arrivano due diverse. Al massimo una volta al minuto, per non girare a vuoto."""
+    ora = time.monotonic()
+    for k in [k for k, t in sollecitate.items() if ora - t > 60]:
+        del sollecitate[k]
+    if chi in sollecitate:
+        return False
+    sollecitate[chi] = ora; return True
 
 
 def agente(u: str) -> str:
@@ -476,7 +498,10 @@ IMPRONTA = hashlib.sha256(b"".join(f.read_bytes() for f in sorted(PAGINE.rglob("
 
 
 def _pagina(nome):
-    return lambda: FileResponse(PAGINE / nome, media_type="text/html")
+    """La pagina con la versione nell'indirizzo dei suoi file: moduli e stili arrivano sempre tutti dalla stessa versione."""
+    t = (PAGINE / nome).read_text(); v = f"v/{IMPRONTA}/"
+    t = re.sub(r'((?:src|href)=")(js/|[\w-]+\.css")', rf"\g<1>{v}\2", t).replace("'./js/", f"'./{v}js/").replace("<html ", f'<html data-pagine="{IMPRONTA}" ', 1)
+    return lambda: HTMLResponse(t)
 
 
 for _r in RUOLI:
@@ -485,4 +510,9 @@ app.get("/control")(_pagina("control.html"))
 app.get("/riepilogo")(_pagina("riepilogo.html"))
 
 
+for _f in PAGINE.glob("*.html"):
+    app.get(f"/{_f.name}")(_pagina(_f.name))
+
+
+app.mount(f"/v/{IMPRONTA}", StaticFiles(directory=PAGINE))
 app.mount("/", StaticFiles(directory=PAGINE, html=True))

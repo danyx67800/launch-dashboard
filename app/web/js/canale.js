@@ -1,6 +1,14 @@
 /** Dietro umbrelOS, quando scade l'accesso, ogni richiesta viene rimandata alla pagina di accesso: ricaricando ci si arriva e poi si torna qui. */
 export function rimandata(r) { if (r.type !== 'opaqueredirect') return false; location.reload(); return true; }
 
+const MIA = document.documentElement.dataset.pagine ?? '';
+/** Il server ha un'altra versione dell'app: la pagina va ricaricata. Una volta sola per versione, se no una cache ostinata la farebbe girare a vuoto. */
+export function superata(pagine) {
+  if (!pagine || !MIA || pagine === MIA) return false;
+  try { if (sessionStorage.getItem('ricaricata') === pagine) return false; sessionStorage.setItem('ricaricata', pagine); } catch { return false; }
+  return true;
+}
+
 // Collegamento allo stato unico del server: stato completo all'arrivo, poi aggiornamenti; dopo una caduta si riallinea da solo.
 export class Canale {
   constructor({ ruolo = 'control', id = '', numero = null } = {}) {
@@ -16,7 +24,7 @@ export class Canale {
   _avvisa() { for (const f of this.ascolti) f(this.stato); }
 
   _apri() {
-    const w = this.ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?ruolo=${this.ruolo}&id=${this.id}&numero=${this.numero ?? 0}`);
+    const w = this.ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?ruolo=${this.ruolo}&id=${this.id}&numero=${this.numero ?? 0}&pagine=${MIA}`);
     let aperto = false;
     w.onopen = () => { aperto = this.collegato = true; this.attesa = 500; this.prove = []; for (let i = 0; i < 5; i++) setTimeout(() => this._ping(), i * 120); this._battito = setInterval(() => this._ping(), 5000); this._avvisa(); };
     w.onmessage = (e) => this._ricevi(JSON.parse(e.data));
@@ -37,7 +45,7 @@ export class Canale {
     } else if (m.tipo !== 'campione') {
       if (m.tipo === 'opzioni') this.opzioni = m.opzioni;
       if (m.tipo === 'lanci') this.lanci = m;
-      if (m.tipo === 'benvenuto') { if (this.pagine && this.pagine !== m.pagine) return location.reload(); this.pagine = m.pagine; this.id = m.id; this.numero = m.numero; }
+      if (m.tipo === 'benvenuto') { if (superata(m.pagine)) return location.reload(); this.id = m.id; this.numero = m.numero; }
       if (m.tipo === 'ruolo') this.ruolo = m.ruolo;
       for (const f of this.avvisi[m.tipo] ?? []) f(m);
     } else if (m.tipo === 'campione' && m.epoca === this.stato.epoca) {
