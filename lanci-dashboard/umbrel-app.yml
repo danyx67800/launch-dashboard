@@ -1,0 +1,49 @@
+manifestVersion: 1
+id: lanci-dashboard
+storage:
+  dataRoot: data
+category: media
+name: Launch Dashboard
+version: "1.0.0"
+tagline: I lanci SpaceX in diretta, con la telemetria su uno o più schermi
+icon: https://raw.githubusercontent.com/danyx67800/launch-dashboard/main/lanci-dashboard/icon.png
+description: >-
+  Guarda i lanci di Starship, Falcon 9 e Falcon Heavy con velocità, quota, motori e assetto letti dalla grafica del webcast ufficiale, su un solo schermo o su più schermi sincronizzati.
+
+
+  Si apre sulla pagina dei comandi: scegli il lancio, poi apri su ogni dispositivo l'indirizzo dello schermo che vuoi. Ogni dispositivo deve aver fatto l'accesso a Umbrel.
+
+
+  - Prossimo lancio con conto alla rovescia; il webcast si apre da solo quando comincia
+
+  - Ogni dato mostra la sua origine: WEBCAST, SIMULATA oppure nessun dato
+
+  - Replay con barra del tempo, eventi e miniature
+
+  - Riepilogo del volo con grafici, CSV e JSON
+
+
+  Il video arriva da X e non viene salvato. Di Falcon Heavy si legge solo l'orologio.
+
+
+  Progetto non ufficiale per uso personale, senza alcun legame con SpaceX.
+releaseNotes: ""
+
+developer: danyx67800
+website: https://github.com/danyx67800/launch-dashboard
+dependencies: []
+repo: https://github.com/danyx67800/launch-dashboard
+support: https://github.com/danyx67800/launch-dashboard/issues
+
+port: 8138
+gallery:
+  - https://raw.githubusercontent.com/danyx67800/launch-dashboard/main/lanci-dashboard/galleria/1.jpg
+  - https://raw.githubusercontent.com/danyx67800/launch-dashboard/main/lanci-dashboard/galleria/2.jpg
+  - https://raw.githubusercontent.com/danyx67800/launch-dashboard/main/lanci-dashboard/galleria/3.jpg
+path: ""
+
+defaultUsername: ""
+defaultPassword: ""
+
+submitter: danyx67800
+submission: https://github.com/danyx67800/launch-dashboard

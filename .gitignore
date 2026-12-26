@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+.DS_Store
+.claude/
+*.ts
+*.pkl
+/dati/
+# contengono fotogrammi del webcast e delle registrazioni dello schermo: restano sul computer
+/docs/
+/prova/
+/test/fotogrammi/

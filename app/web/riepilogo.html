@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Registrazioni · Launch Dashboard</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="hud.css"><link rel="stylesheet" href="schermo.css"><link rel="stylesheet" href="control.css">
+</head>
+<body class="pagina-riepilogo">
+<header class="alto"><h1>Registrazioni</h1><nav><a href="control">Comandi</a></nav></header>
+<p id="avviso" role="status"></p>
+<main><nav id="lista" aria-label="Lanci registrati"></nav><section id="dettaglio"></section></main>
+<footer>Progetto non ufficiale, senza legami con SpaceX.</footer>
+<script type="module">
+import { Riepilogo } from './js/riepilogo.js';
+import { crea } from './js/testi.js';
+const $ = (i) => document.getElementById(i), voci = await (await fetch('api/telemetria')).json(), r = new Riepilogo($('dettaglio'), { comandi: true, errore: (t) => { $('avviso').textContent = t; } });
+const scegli = (id) => { for (const b of $('lista').children) b.toggleAttribute('aria-current', b.dataset.id === id); r.mostra(id); history.replaceState(null, '', `?id=${id}`); };
+$('lista').replaceChildren(...voci.map((v) => { const b = crea('button', '', crea('span', '', v.titolo), crea('small', '', new Intl.DateTimeFormat('it-IT', { dateStyle: 'medium' }).format(new Date(v.creato)))); b.dataset.id = v.id; b.onclick = () => scegli(v.id); return b; }));
+if (voci.length) scegli(new URLSearchParams(location.search).get('id') ?? voci[0].id); else $('dettaglio').replaceChildren(crea('p', 'quando', 'Nessuna registrazione. La telemetria si salva da sola quando apri un webcast.'));
+document.documentElement.dataset.pronto = '1';
+</script>
+</body>
+</html>

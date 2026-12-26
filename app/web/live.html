@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="it">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Launch Dashboard</title><link rel="icon" href="data:,">
+<style>body { margin: 0; min-height: 100vh; display: grid; place-content: center; background: #080d18; color: #e6ebf3; font: 16px/1.5 system-ui, sans-serif; text-align: center; }</style></head>
+<body><p id="m">Apro la nuova pagina…</p>
+<script>fetch('live', { method: 'GET' }).then((r) => { if (r.ok) location.replace('live' + location.search); else throw 0; }).catch(() => { document.getElementById('m').textContent = "L'app è stata aggiornata: riavvia il server e ricarica questa pagina."; });</script>
+</body>
+</html>

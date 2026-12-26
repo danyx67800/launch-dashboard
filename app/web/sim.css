@@ -1,0 +1,15 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #060a14; overflow: hidden; }
+#scena { position: fixed; inset: 0; background: radial-gradient(120% 90% at 50% 118%, #1c2a4a 0, #111a30 38%, #080d1a 72%, #060a14 100%); }
+#regia { position: fixed; top: 16px; right: 16px; width: 268px; max-height: calc(100vh - 40px - 10vw); overflow: auto; padding: 14px; color: #dfe5ee; background: #0b1220ee; border: 1px solid #ffffff24; font: 13px/1.4 system-ui, sans-serif; }
+#regia.via { display: none; }
+#regia header, .riga { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+#regia > * + * { margin-top: 10px; }
+#regia fieldset { border: 0; border-top: 1px solid #ffffff1f; padding: 8px 0 0; margin-inline: 0; }
+#regia legend { padding: 0 6px 0 0; color: #98a3b5; }
+#regia fieldset div { display: flex; flex-wrap: wrap; gap: 6px; }
+#regia button, #regia select { font: inherit; color: inherit; background: #ffffff14; border: 1px solid #ffffff2b; padding: 5px 9px; cursor: pointer; }
+#regia button:hover { background: #ffffff29; } #regia :focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+#regia option { background: #0b1220; }
+#regia p { color: #98a3b5; margin-bottom: 0; }
+.con-regia .origine { right: 306px !important; }

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Comandi · Launch Dashboard</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="hud.css"><link rel="stylesheet" href="barra.css"><link rel="stylesheet" href="control.css">
+</head>
+<body>
+<header class="alto"><h1>Launch Dashboard</h1><nav><a href="riepilogo">Registrazioni</a><a id="calibra" href="calibra.html">Calibrazione</a><a href="sim.html">Simulatore</a></nav></header>
+<p id="avviso" role="status"></p>
+<main>
+  <section id="in-corso">
+    <div class="testa"><div><h2 id="titolo">Nessun webcast aperto</h2><p id="stato"></p></div><div class="fila"><span id="fiducia"></span><button id="chiudi">Chiudi il webcast</button></div></div>
+    <div id="barra"></div>
+    <div class="fila sotto" id="regola"><span>Correzione della telemetria</span><span class="passi"><button id="meno" aria-label="Ritarda la telemetria di un decimo">−</button><output id="scarto">0,0 s</output><button id="piu" aria-label="Anticipa la telemetria di un decimo">+</button></span><a id="csv" download>Scarica CSV</a><a id="json" download>Scarica JSON</a></div>
+  </section>
+  <section id="lancio">
+    <h2>Scegli il lancio</h2>
+    <div id="prossimo"></div>
+    <form id="modulo"><label for="url">Indirizzo del webcast</label>
+      <div class="fila"><input id="url" type="url" required placeholder="https://x.com/i/broadcasts/…" autocomplete="off" spellcheck="false"><select id="vettore" aria-label="Vettore"><option value="">Vettore automatico</option><option value="starship">Starship</option><option value="falcon-9">Falcon 9</option><option value="falcon-heavy">Falcon Heavy (solo orologio)</option></select><button class="primo" id="apri">Apri</button></div></form>
+    <h3>Da rivedere</h3><ul id="passati"></ul>
+  </section>
+  <section id="schermi">
+    <div class="testa"><h2>Schermi</h2><button id="identifica">Mostra i numeri</button></div>
+    <ul id="elenco"></ul>
+    <h3>Disposizione</h3><div id="preset"></div><p id="mancano" class="tenue" role="status"></p>
+    <h3>Apri uno schermo</h3><p class="tenue">Su un altro dispositivo apri uno di questi indirizzi.</p><ul id="ruoli"></ul>
+    <button id="monitor" hidden>Apri sui monitor di questo computer</button>
+  </section>
+  <section id="opzioni">
+    <h2>Opzioni per tutti gli schermi</h2>
+    <label><input type="checkbox" data-o="overlay"> Grafica dell'app sopra il video</label>
+    <label><input type="checkbox" data-o="copri"> Copri la grafica originale del webcast</label>
+    <label><input type="checkbox" data-o="simulata"> Usa la simulazione quando il webcast non si legge, sempre segnalata</label>
+    <label><input type="checkbox" data-o="auto"> Apri da solo il webcast del prossimo lancio</label>
+  </section>
+</main>
+<footer>Progetto non ufficiale, senza legami con SpaceX. Calendario: Launch Library 2, The Space Devs.</footer>
+<script type="module" src="js/control.js"></script>
+</body>
+</html>

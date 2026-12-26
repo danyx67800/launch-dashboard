@@ -1,0 +1,72 @@
+@font-face { font-family: 'HUD'; src: url('font/ShareTech-Regular.ttf') format('truetype'); font-display: block; }
+.hud { position: absolute; inset: 0; overflow: hidden; font-family: 'HUD', 'DIN Alternate', 'Arial Narrow', sans-serif; user-select: none; }
+.hud .tela { position: absolute; bottom: 0; width: var(--tela); height: calc(var(--tela) * 9 / 16); overflow: visible; }
+.hud .t-centro { left: 50%; margin-left: calc(var(--tela) / -2); }
+.hud .t-sx { left: 0; }
+.hud .t-dx { right: 0; }
+.hud text { fill: #fff; }
+.hud .strumento *, .hud .telaio, .hud .orologio-angolo *, .hud .timeline *, .hud .nome-stadio { transform-box: view-box; transform-origin: 0 0; }
+
+/* nel webcast i pannelli sono nero al 35%: il blu e' quello della scena dietro */
+.pannello { fill: #00030a; fill-opacity: .36; }
+.linguetta { fill: #00040a; fill-opacity: .72; }
+.arco { fill: none; stroke: #fff; stroke-width: 4.1; --riv: 1; }
+.arco.traccia { stroke-opacity: .29; stroke-dasharray: 240px 480px; stroke-dashoffset: calc(240px * (1 - var(--riv))); }
+.arco.pieno { --val: 0; stroke-dasharray: 240px 480px; stroke-dashoffset: calc(240px * (1 - var(--riv) * var(--val))); }
+.tacca { stroke: #fff; stroke-width: 3; }
+.tacca.traccia { stroke-opacity: .29; }
+.sottile { fill: none; stroke: #fff; stroke-opacity: .3; stroke-width: 1.1; stroke-dasharray: 100px; }
+.motore { fill: #fff; fill-opacity: .31; transition: fill-opacity .16s linear, opacity .8s ease; }
+.motore.acceso { fill-opacity: 1; }
+.motore.assente { opacity: 0; }
+.cifre { font-variant-numeric: tabular-nums; }
+.etichetta { font-size: 16.4px; letter-spacing: .06em; text-anchor: middle; fill-opacity: .6; stroke: #fff; stroke-opacity: .2; stroke-width: .3; }
+.stadio, .missione { font-size: 15px; letter-spacing: .09em; stroke: #fff; stroke-width: .35; }
+.stadio { text-anchor: middle; }
+.missione { fill-opacity: .68; stroke-opacity: .3; }
+.orologio-angolo .missione { fill-opacity: .85; }
+.segno { fill-opacity: .62; stroke: #fff; stroke-opacity: .5; stroke-width: .5; letter-spacing: .02em; }
+
+.linea { fill: none; stroke-width: 2; }
+.linea.interna { stroke-width: 1.2; }
+.timeline .linee path:last-child { stroke-dasharray: 1px; }
+.adesso { stroke: #fff; stroke-width: 2.2; }
+.cerchio { fill: #050a14; fill-opacity: .24; stroke: #fff; stroke-opacity: .4; stroke-width: 1.4; transition: stroke-opacity .4s; }
+.punto { fill: #fff; opacity: 0; transition: opacity .2s; }
+.onda { fill: none; stroke: #fff; stroke-width: .6; opacity: 0; }
+.passato .cerchio { stroke-opacity: 1; fill-opacity: .8; }
+.passato .punto { opacity: 1; }
+.evento { font-size: 15.6px; letter-spacing: .075em; text-anchor: middle; stroke: #fff; stroke-width: .15; }
+.vivo .evento { stroke-width: .35; }
+
+.assetto .filo { fill: none; stroke: #fff; stroke-opacity: .24; stroke-width: 1.5; }
+.assetto .cielo { fill: #000612; fill-opacity: .3; }
+.assetto .nord { font-size: 14px; }
+.assetto.ignoto:not(:has(.con-originale)) { opacity: .4; }
+.sagoma .chiaro { fill: url(#metallo); } .sagoma .nero { fill: url(#piastre); }
+.sagoma .grigio { fill: #777b81; } .sagoma .scuro { fill: #34373d; }
+.sagoma .riga { stroke: #8f9399; stroke-width: .8; fill: none; }
+.zampe path { stroke: #c9ccd0; stroke-width: 1.8; opacity: var(--zampe, 0); transition: opacity .8s; }
+.alone { opacity: 0; transition: opacity .3s; } .alone.acceso { opacity: 1; }
+.con-originale > :not(.originale) { visibility: hidden; }
+.scie { opacity: 0; transition: opacity 1.2s; }
+.scie.attive { opacity: .5; }
+.scie line { stroke: #fff; stroke-width: .9; stroke-dasharray: 16px 84px; }
+.scie.attive line { animation: scia .7s linear infinite; }
+@keyframes scia { from { stroke-dashoffset: 100px; } to { stroke-dashoffset: 0; } }
+.braccia path { fill: #a4a8ad; fill-opacity: .82; } .braccia .guida { stroke: #1a1d22; stroke-width: 1.6; fill: none; } .braccia .torre { fill: #2b2e33; fill-opacity: .95; }
+.braccia .specchio { transform: scaleX(-1); }
+.globo .mare { fill: #0b0c0e; } .globo .terre { fill: #b9bbbe; } .globo .luogo { fill: #0008; stroke: #fff; stroke-width: 1.5; } .globo .luogo-centro { fill: #fff; }
+
+.gNome, .con-nota .missione, .missione { transition: opacity .45s; }
+.missione.nota { opacity: 0; } .con-nota .missione { opacity: 0; } .con-nota .missione.nota { opacity: 1; fill-opacity: 1; }
+.fase-hold .tempo { animation: respiro 2.6s ease-in-out infinite; }
+@keyframes respiro { 50% { opacity: .42; } }
+.tempo .cifre { transition: opacity .6s; } .fase-scrub .tempo .cifre { opacity: .38; }
+
+.origine { position: absolute; top: calc(var(--tela) * .031); right: calc(var(--tela) * .021); padding: .34em .8em .3em 1em; font-size: calc(var(--tela) * .0105); letter-spacing: .14em; color: #fff; background: #030812b8; border: 1px solid #ffffff59; }
+.simulata .origine { border-style: dashed; }
+.simulata .tela { opacity: .82; }
+.confronto .tela { opacity: 1; }
+.assente .tela { opacity: .55; }
+.ridotte * { animation: none !important; transition: none !important; }

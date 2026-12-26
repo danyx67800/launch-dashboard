@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Calibrazione · Launch Dashboard</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="calibra.css">
+</head>
+<body>
+<header>
+  <h1>Calibrazione</h1>
+  <label>Profilo <select id="profilo"></select></label>
+  <span id="modificato"></span>
+  <span class="spazio"></span>
+  <a href="control">Torna ai comandi</a>
+</header>
+<main>
+  <section id="tavolo">
+    <div id="foto"><img id="fotogramma" alt="Fotogramma del webcast" hidden><svg id="disegno" viewBox="0 0 1280 720" role="application" aria-label="Riquadri da spostare"></svg><p id="niente">Apri un webcast dai comandi, poi torna qui: serve un fotogramma.</p></div>
+    <div class="riga"><button id="prima">−1 s</button><button id="adesso">Fotogramma attuale</button><button id="dopo">+1 s</button><span id="istante"></span><span class="spazio"></span>
+      <label><input type="checkbox" id="lente" checked> Ingrandisci la zona scelta</label></div>
+    <canvas id="ingrandita" width="880" height="200" aria-label="Zona scelta ingrandita"></canvas>
+  </section>
+  <aside>
+    <section><h2>Zona</h2>
+      <select id="zona" size="13" aria-label="Zona da regolare"></select>
+      <p id="spiega"></p>
+      <div id="campi"></div>
+      <p class="fine">Trascina il riquadro o i suoi angoli. Con le frecce lo sposti di un pixel, con Maiusc di cinque.</p>
+    </section>
+    <section><h2>Lettura di prova</h2><table id="esito"><tbody></tbody></table></section>
+    <section id="impara"><h2>Insegna le cifre</h2>
+      <form id="modulo"><label for="testo">Che cosa c'è scritto in questa zona?</label><div class="riga"><input id="testo" inputmode="decimal" placeholder="1221" maxlength="10" pattern="[0-9.:]+" required><button>Impara</button></div></form></section>
+    <p id="avviso" role="status"></p>
+    <div class="riga"><button id="salva" class="primo" disabled>Salva</button><button id="annulla" disabled>Annulla modifiche</button><button id="originale">Torna all'originale</button></div>
+  </aside>
+</main>
+<script type="module" src="js/calibra.js"></script>
+</body>
+</html>

@@ -1,0 +1,71 @@
+# Pubblica l'immagine quando arriva un tag vX.Y.Z, poi scrive nello store la versione con il suo digest.
+name: Immagine
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: immagine
+
+jobs:
+  prove:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: "pip install --require-hashes --only-binary :all: -r requirements.txt"
+      - run: python test/server.py
+      - run: python test/pacchetto.py
+      - run: node --test test/*.test.mjs
+
+  pubblica:
+    needs: prove
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      packages: write
+    env:
+      IMMAGINE: ghcr.io/${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+      - name: Il tag deve essere nel ramo principale e coincidere con la versione dell'app
+        run: |
+          echo "VERSIONE=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+          git merge-base --is-ancestor "$GITHUB_SHA" HEAD
+          git show "$GITHUB_SHA:lanci-dashboard/umbrel-app.yml" | grep -qxF "version: \"${GITHUB_REF_NAME#v}\""
+          git checkout --quiet "$GITHUB_SHA"
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: costruisci
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ env.IMMAGINE }}:${{ env.VERSIONE }}
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+      - name: Scrivi il digest nello store
+        env:
+          DIGEST: ${{ steps.costruisci.outputs.digest }}
+          RAMO: ${{ github.event.repository.default_branch }}
+        run: |
+          git checkout --quiet "$RAMO"
+          sed -i -E "s|^( *image: ).*|\1${IMMAGINE}:${VERSIONE}@${DIGEST}|" lanci-dashboard/docker-compose.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Immagine ${VERSIONE}"
+          git push origin "$RAMO"

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Launch Dashboard</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="hud.css"><link rel="stylesheet" href="barra.css"><link rel="stylesheet" href="schermo.css">
+</head>
+<body class="coperta quieto">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="definizioni"></defs></svg>
+<main id="scena">
+  <div id="riquadro-video"><video id="video" muted playsinline></video><div id="velo" aria-hidden="true"></div><div id="hud"></div></div>
+  <section id="booster"></section><section id="nave"></section>
+</main>
+<section id="attesa-lancio" hidden></section>
+<section id="dopo" hidden></section>
+<p id="attesa" role="status" hidden>Leggo la telemetria…</p>
+<p id="avviso" role="status"></p>
+<button id="serve-audio" hidden>Attiva l'audio</button>
+<div id="identifica" hidden></div>
+<div id="comandi">
+  <div id="attrezzi"><button id="audio" aria-pressed="false">Audio</button><button id="grafica" aria-pressed="true" title="Grafica dell'app (O)">Grafica</button><button id="pieno" title="Schermo intero (F)">Schermo intero</button><a href="control">Comandi</a></div>
+  <div id="barra"></div>
+</div>
+<script src="js/hls.min.js"></script>
+<script type="module" src="js/schermo.js"></script>
+</body>
+</html>

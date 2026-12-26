@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Launch Dashboard · Simulatore</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="hud.css"><link rel="stylesheet" href="sim.css">
+</head>
+<body>
+<main id="scena"><div id="hud"></div></main>
+<aside id="regia" aria-label="Comandi del simulatore">
+  <header><strong>Simulatore</strong><button id="nascondi" title="Nascondi i comandi (H)">Nascondi</button></header>
+  <label>Vettore <select id="profilo"><option value="starship">Starship</option><option value="falcon-9">Falcon 9</option><option value="falcon-heavy">Falcon Heavy</option></select></label>
+  <div class="riga"><button id="corre">Pausa</button><label>Velocità <select id="passo"><option value="0.25">0,25×</option><option value="1" selected>1×</option><option value="4">4×</option><option value="16">16×</option></select></label></div>
+  <fieldset><legend>Sequenze</legend><div id="sequenze"></div></fieldset>
+  <fieldset><legend>Momenti</legend><div id="momenti"></div></fieldset>
+  <fieldset><legend>Conto alla rovescia</legend><div><button id="hold">Hold</button><button id="scrub">Scrub</button><button id="rinvio">Rinvio +10 min</button></div></fieldset>
+  <label class="spunta"><input type="checkbox" id="ridotte"> Riduci animazioni</label>
+  <p id="nota"></p>
+  <p class="legale">Progetto non ufficiale, senza legami con SpaceX.</p>
+</aside>
+<script type="module" src="js/sim.js"></script>
+</body>
+</html>
