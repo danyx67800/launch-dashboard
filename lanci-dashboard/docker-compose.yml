@@ -5,7 +5,7 @@ services:
       APP_PORT: 8138
 
   server:
-    image: ghcr.io/danyx67800/launch-dashboard:1.0.1@sha256:e8ee521edd1b3edd961405a68ef7761edc9afe1ebf452a163c5dc873446172ed
+    image: ghcr.io/danyx67800/launch-dashboard:1.0.2@sha256:ecda4798ea5a55248baf1bdd06a1e75896545f0d340bfdd987bf05a5b3bf4ca1
     user: "1000:1000"
     init: true
     restart: on-failure
